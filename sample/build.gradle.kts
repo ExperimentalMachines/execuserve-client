@@ -38,7 +38,6 @@ kotlin {
 
 dependencies {
     implementation(project(":client"))
-    implementation(libs.androidx.activity)
     implementation(libs.kotlinx.coroutines.android)
 
     androidTestImplementation(libs.androidx.test.runner)

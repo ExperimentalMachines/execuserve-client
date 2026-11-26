@@ -38,6 +38,8 @@ class StartFlowTest {
 
         val running = device.wait(Until.findObject(By.desc("status").textStartsWith("Running:")), START_WAIT_MS)
         assertThat(running?.text).isEqualTo("Running: http://127.0.0.1:${ExecuServe.DEFAULT_PORT}/v1")
+        // The sample now calls the address ExecuServe reported, normalised to the server's root.
+        assertThat(device.findObject(By.desc("server")).text).isEqualTo("http://127.0.0.1:${ExecuServe.DEFAULT_PORT}")
 
         // Asked again while it runs: no dialog, an immediate yes without an address.
         device.findObject(By.desc("start")).click()

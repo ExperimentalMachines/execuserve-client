@@ -69,8 +69,9 @@ public object ExecuServe {
 public sealed interface StartResult {
     /**
      * ExecuServe is listening. [openAiBaseUrl] is the address it reported, such as
-     * `http://127.0.0.1:8080/v1`; it is null when the server was already running, because
-     * ExecuServe then answers at once without one.
+     * `http://127.0.0.1:8080/v1`, which [ExecuServeClient] accepts as is. It is null when the
+     * server was already running, because ExecuServe then answers at once without one: keep
+     * the address you used before, since ExecuServe's port is the person's setting.
      */
     public data class Running(val openAiBaseUrl: String?) : StartResult
 
@@ -81,9 +82,13 @@ public sealed interface StartResult {
 /**
  * Opens ExecuServe's start confirmation and reports whether it started.
  *
- * ExecuServe never starts on another app's say-so: it always asks the person holding the
- * phone, and it can be switched off entirely in its settings. The input is the package to
- * ask, or null for whichever build is installed.
+ * ExecuServe does not start on another app's say-so: when it is not running it asks the
+ * person holding the phone, and that confirmation can be switched off entirely in its
+ * settings. When it is already running it answers at once, with no dialog and no address
+ * ([StartResult.Running] with a null [StartResult.Running.openAiBaseUrl]). The input is the
+ * package to ask, or null for whichever build is installed.
+ *
+ * The result arrives later, in the callback: make dependent calls there, not after `launch`.
  *
  * ```
  * val start = registerForActivityResult(StartExecuServe()) { result -> ... }

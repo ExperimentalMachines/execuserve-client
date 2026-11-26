@@ -1,7 +1,5 @@
 package org.experimentalmachines.execuserve.client
 
-import kotlinx.serialization.json.JsonObject
-
 /** One message of a conversation. ExecuServe keeps no conversation: send the whole history each time. */
 public data class ChatMessage(val role: String, val content: String) {
     public companion object {
@@ -12,9 +10,10 @@ public data class ChatMessage(val role: String, val content: String) {
 }
 
 /**
- * A chat request, holding only what ExecuServe honours. It ignores `top_p`, penalties and
- * `seed` (its runtime samples with a temperature only) and refuses `n > 1`, `logprobs` and
- * JSON-schema output, so those are not offered here.
+ * A text chat request. This client covers plain text chat only: tools, images, the Responses
+ * and Messages APIs and stored responses are ExecuServe features outside its scope (use an
+ * OpenAI or Anthropic SDK for those). Of the sampling parameters, ExecuServe honours only the
+ * temperature; it ignores `top_p`, penalties and `seed`, so they are not offered here.
  */
 public data class ChatRequest(
     val model: String,
@@ -34,7 +33,11 @@ public data class ChatRequest(
     val reportProgress: Boolean = false,
 )
 
-/** Token counts. [cachedTokens] were reused from ExecuServe's cache instead of being read again. */
+/**
+ * Token counts. [cachedTokens] were reused from ExecuServe's cache instead of being read
+ * again: possible when a request extends this key's previous exchange with the same model and
+ * nothing (another key's request, an unload) replaced the cache in between.
+ */
 public data class Usage(val promptTokens: Int, val completionTokens: Int, val cachedTokens: Int)
 
 /** What the run cost, in llama.cpp's `timings` vocabulary. Milliseconds and tokens per second. */
@@ -103,10 +106,13 @@ public data class ModelInfo(
     val capabilities: List<String>,
 )
 
-/** A model held in memory, from `GET /v1/execuserve/status`. */
-public data class ResidentModel(val id: String, val contextLength: Int, val heldTokens: Int)
+/**
+ * A model held in memory, from `GET /v1/execuserve/status`. How many tokens it holds is not
+ * here: ExecuServe reports 0 to every key, as that is the size of someone's conversation.
+ */
+public data class ResidentModel(val id: String, val contextLength: Int)
 
-/** `GET /v1/execuserve/status`: what the server is doing. [raw] has every field, typed or not. */
+/** `GET /v1/execuserve/status`: what the server is doing. [rawJson] has every field, typed or not. */
 public data class ServerStatus(
     val version: String,
     /** `idle`, `loading`, `prefilling`, `generating`, `wedged` or `stopped`. */
@@ -117,5 +123,6 @@ public data class ServerStatus(
     val resident: List<ResidentModel>,
     /** Models that failed to load, with ExecuServe's reason. */
     val broken: Map<String, String>,
-    val raw: JsonObject,
+    /** The whole status body, as ExecuServe sent it. */
+    val rawJson: String,
 )

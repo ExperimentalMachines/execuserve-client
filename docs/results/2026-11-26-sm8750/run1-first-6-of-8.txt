@@ -1,0 +1,227 @@
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest:
+INSTRUMENTATION_STATUS: test=cancellingAStreamFreesTheServerAtOnce
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] lane after cancel: idle within 5 ms
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=cancellingAStreamFreesTheServerAtOnce
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=aGreedyAnswerIsRightAndTheSecondTurnReusesTheCache
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] turn 1: Paris | Usage(promptTokens=24, completionTokens=2, cachedTokens=0) | Timings(queueMs=0, loadMs=0, firstTokenMs=25, cachedTokens=0, promptTokens=24, promptMs=25, promptPerSecond=960.0, predictedTokens=2, predictedMs=8, predictedPerSecond=250.0)
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] turn 2: Tokyo | Usage(promptTokens=46, completionTokens=3, cachedTokens=25) | Timings(queueMs=0, loadMs=0, firstTokenMs=26, cachedTokens=25, promptTokens=21, promptMs=26, promptPerSecond=807.69, predictedTokens=3, predictedMs=16, predictedPerSecond=187.5)
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=aGreedyAnswerIsRightAndTheSecondTurnReusesTheCache
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=aStreamReportsProgressThinkingTextAndUsageInOrder
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] stream kinds: [PromptProgress, Content, Finished, Completed]
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] stream: reasoning 0 chars, content 'The largest planet in the solar system is **Jupiter**.'
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stack=expected not to be empty
+	at org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest$aStreamReportsProgressThinkingTextAndUsageInOrder$1.invokeSuspend(ExecuServeOnPhoneTest.kt:114)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source:1)
+	at org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest.aStreamReportsProgressThinkingTextAndUsageInOrder(ExecuServeOnPhoneTest.kt:94)
+
+INSTRUMENTATION_STATUS: stream=
+Error in aStreamReportsProgressThinkingTextAndUsageInOrder(org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest):
+expected not to be empty
+	at org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest$aStreamReportsProgressThinkingTextAndUsageInOrder$1.invokeSuspend(ExecuServeOnPhoneTest.kt:114)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source:1)
+	at org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest.aStreamReportsProgressThinkingTextAndUsageInOrder(ExecuServeOnPhoneTest.kt:94)
+
+INSTRUMENTATION_STATUS: test=aStreamReportsProgressThinkingTextAndUsageInOrder
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=execuServeIsFoundAndItsStartLinkResolvesToItsConfirmation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=execuServeIsFoundAndItsStartLinkResolvesToItsConfirmation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=openAisOwnJavaSdkWorksAgainstTheSameAddress
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] openai-java: Venetia | CompletionUsage{completionTokens=4, promptTokens=24, totalTokens=28, completionTokensDetails=, promptTokensDetails=PromptTokensDetails{audioTokens=, cacheWriteTokens=, cachedTokens=0, imageTokens=, textTokens=, additionalProperties={}}, additionalProperties={}}
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stack=expected to contain: rome
+but was            : Venetia
+(case is ignored)
+	at org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest.openAisOwnJavaSdkWorksAgainstTheSameAddress(ExecuServeOnPhoneTest.kt:174)
+
+INSTRUMENTATION_STATUS: stream=
+Error in openAisOwnJavaSdkWorksAgainstTheSameAddress(org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest):
+expected to contain: rome
+but was            : Venetia
+(case is ignored)
+	at org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest.openAisOwnJavaSdkWorksAgainstTheSameAddress(ExecuServeOnPhoneTest.kt:174)
+
+INSTRUMENTATION_STATUS: test=openAisOwnJavaSdkWorksAgainstTheSameAddress
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=refusalsArriveAsTypedCodes
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] too long: 400 context_length_exceeded: This prompt is about 3767 tokens; 'qwen3-0.6b-8da4w-2k' was exported with a 2048-token window.
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=refusalsArriveAsTypedCodes
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=theServerIsUpAndListsTheExportedModel
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] models: [ModelInfo(id=qwen3-0.6b-8da4w-2k, contextLength=2048, loaded=true, family=qwen3, sizeBytes=496544896, backend=executorch-xnnpack, aliases=[qwen3-0.6b], ownedBy=Qwen, capabilities=[completions, chat, tools, reasoning])]
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=theServerIsUpAndListsTheExportedModel
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=theSampleScreenAnswersThroughTheLibrary
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] sample screen: Paris  qwen3-0.6b-8da4w-2k · 2 tokens · 200.0 tok/s
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=theSampleScreenAnswersThroughTheLibrary
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 3.687
+There were 2 failures:
+1) aStreamReportsProgressThinkingTextAndUsageInOrder(org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest)
+expected not to be empty
+	at org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest$aStreamReportsProgressThinkingTextAndUsageInOrder$1.invokeSuspend(ExecuServeOnPhoneTest.kt:114)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source:1)
+	at org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest.aStreamReportsProgressThinkingTextAndUsageInOrder(ExecuServeOnPhoneTest.kt:94)
+2) openAisOwnJavaSdkWorksAgainstTheSameAddress(org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest)
+expected to contain: rome
+but was            : Venetia
+(case is ignored)
+	at org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest.openAisOwnJavaSdkWorksAgainstTheSameAddress(ExecuServeOnPhoneTest.kt:174)
+
+FAILURES!!!
+Tests run: 8,  Failures: 2
+
+
+INSTRUMENTATION_CODE: -1

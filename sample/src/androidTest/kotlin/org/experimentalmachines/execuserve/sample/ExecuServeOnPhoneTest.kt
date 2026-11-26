@@ -2,6 +2,7 @@ package org.experimentalmachines.execuserve.sample
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -9,11 +10,16 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import com.openai.client.okhttp.OpenAIOkHttpClient
 import com.openai.core.JsonValue
 import com.openai.models.chat.completions.ChatCompletionCreateParams
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.experimentalmachines.execuserve.client.ChatEvent
@@ -21,16 +27,21 @@ import org.experimentalmachines.execuserve.client.ChatMessage
 import org.experimentalmachines.execuserve.client.ChatRequest
 import org.experimentalmachines.execuserve.client.ExecuServe
 import org.experimentalmachines.execuserve.client.ExecuServeException
+import org.experimentalmachines.execuserve.client.ModelInfo
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.random.Random
 
 /**
  * The client against the real ExecuServe on this phone, from another app's process, as an
- * app would use it. Needs ExecuServe running with a chat model installed; pass its key:
+ * app would use it. Needs ExecuServe running with a reasoning chat model (Qwen3 or SmolLM3)
+ * installed; pass its key and the model's id:
  *
- *     adb shell am instrument -w -e execuserveKey <key> [-e execuserveModel <id>] \
+ *     adb shell am instrument -w -e execuserveKey <key> -e execuserveModel <id> \
  *         org.experimentalmachines.execuserve.sample.test/androidx.test.runner.AndroidJUnitRunner
+ *
+ * Without a key every server test is skipped, which scripts/test-on-phone.sh counts as a failure.
  */
 @RunWith(AndroidJUnit4::class)
 class ExecuServeOnPhoneTest {
@@ -47,6 +58,18 @@ class ExecuServeOnPhoneTest {
         InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply { putString("stream", "\n[$TAG] $name: $value") })
     }
 
+    private suspend fun ourModel(): ModelInfo = client.models().single { it.id == model || model in it.aliases }
+
+    private suspend fun waitForIdle(withinMs: Long): Pair<String, Long> {
+        val from = SystemClock.elapsedRealtime()
+        var lane = client.status().lane
+        while (lane != "idle" && SystemClock.elapsedRealtime() - from < withinMs) {
+            delay(POLL_MS)
+            lane = client.status().lane
+        }
+        return lane to SystemClock.elapsedRealtime() - from
+    }
+
     @Test
     fun execuServeIsFoundAndItsStartLinkResolvesToItsConfirmation() {
         assertThat(ExecuServe.isInstalled(context)).isTrue()
@@ -57,19 +80,23 @@ class ExecuServeOnPhoneTest {
     }
 
     @Test
-    fun theServerIsUpAndListsTheExportedModel() = runBlocking {
+    fun theServerListsTheModelAndLoadsAndUnloadsIt() = runBlocking {
         needsServer()
         assertThat(client.isUp()).isTrue()
-        val models = client.models()
-        report("models", models)
-        val ours = models.single { it.id == model || model in it.aliases }
-        assertThat(ours.contextLength).isEqualTo(2048)
-        assertThat(ours.family).isEqualTo("qwen3")
-        assertThat(ours.backend).isEqualTo("executorch-xnnpack")
-        assertThat(ours.capabilities).containsAtLeast("chat", "reasoning")
-        val status = client.load(ours.id)
-        assertThat(status.resident.map { it.id }).contains(ours.id)
-        assertThat(status.admission).isEqualTo("open")
+        val ours = ourModel()
+        report("model", ours)
+        assertWithMessage("these tests need a reasoning chat model such as Qwen3").that(ours.capabilities).containsAtLeast("chat", "reasoning")
+        assertThat(ours.contextLength).isGreaterThan(0)
+        assertThat(ours.backend).isNotEmpty()
+        // By id and by alias, through the encoded path.
+        assertThat(client.model(ours.id).id).isEqualTo(ours.id)
+        ours.aliases.forEach { alias -> assertThat(client.model(alias).id).isEqualTo(ours.id) }
+
+        assertThat(client.unload(ours.id).resident.map { it.id }).doesNotContain(ours.id)
+        val loaded = client.load(ours.id)
+        assertThat(loaded.resident.map { it.id }).contains(ours.id)
+        assertThat(loaded.admission).isEqualTo("open")
+        assertThat(loaded.rawJson).contains("\"resident\"")
     }
 
     @Test
@@ -86,19 +113,19 @@ class ExecuServeOnPhoneTest {
         val second = client.chat(ChatRequest(model, history, maxTokens = 32, temperature = 0.0, thinking = false))
         report("turn 2", "${second.content.trim()} | ${second.usage} | ${second.timings}")
         assertThat(second.content).ignoringCase().contains("tokyo")
-        // The first turn's prompt and reply stay in ExecuServe's cache for this key.
+        // Nothing else ran between the two turns, so the first stays in this key's cache.
         assertThat(second.usage.cachedTokens).isGreaterThan(0)
     }
 
     @Test
-    fun aStreamReportsProgressThinkingTextAndUsageInOrder() = runBlocking {
+    fun aStreamReportsProgressThenThinkingThenTheAnswerThenUsage() = runBlocking {
         needsServer()
         val events = withTimeout(STREAM_TIMEOUT_MS) {
             client.chatStream(
                 ChatRequest(
                     model,
                     listOf(ChatMessage.user("Name the largest planet in the solar system.")),
-                    maxTokens = 400,
+                    maxTokens = 1024,
                     temperature = 0.0,
                     // ExecuServe's default is not to think; ask for it, to see it kept apart.
                     thinking = true,
@@ -111,33 +138,72 @@ class ExecuServeOnPhoneTest {
         val reasoning = events.filterIsInstance<ChatEvent.Reasoning>().joinToString("") { it.text }
         val content = events.filterIsInstance<ChatEvent.Content>().joinToString("") { it.text }
         report("stream", "reasoning ${reasoning.length} chars, content '${content.trim().take(120)}'")
+
         assertThat(events.first()).isInstanceOf(ChatEvent.PromptProgress::class.java)
-        // The thinking arrives apart from the answer.
         assertThat(reasoning).isNotEmpty()
-        assertThat(events.last()).isInstanceOf(ChatEvent.Completed::class.java)
-        assertThat(events.filterIsInstance<ChatEvent.Finished>()).hasSize(1)
+        // Every piece of thinking comes before the first piece of the answer.
+        val lastReasoning = events.indexOfLast { it is ChatEvent.Reasoning }
+        val firstContent = events.indexOfFirst { it is ChatEvent.Content }
+        assertThat(firstContent).isGreaterThan(lastReasoning)
+        // Then exactly one finish, then the usage, last.
+        assertThat(events.filterIsInstance<ChatEvent.Finished>()).containsExactly(ChatEvent.Finished("stop"))
+        assertThat(events[events.size - 2]).isInstanceOf(ChatEvent.Finished::class.java)
         val completed = events.last() as ChatEvent.Completed
         assertThat(completed.usage.completionTokens).isGreaterThan(0)
-        if (events.filterIsInstance<ChatEvent.Finished>().single().reason == "stop") {
-            assertThat(content).ignoringCase().contains("jupiter")
-        }
+        assertThat(content).ignoringCase().contains("jupiter")
     }
 
     @Test
-    fun cancellingAStreamFreesTheServerAtOnce() = runBlocking {
+    fun cancellingAStreamMidReplyClosesItAndFreesTheServer() = runBlocking {
         needsServer()
         var seen = 0
-        client.chatStream(
+        var cancelledAt = 0L
+        val events = client.chatStream(
             ChatRequest(model, listOf(ChatMessage.user("Count from 1 to 500, one number per line.")), maxTokens = 1500, thinking = false),
-        ).takeWhile { event -> if (event is ChatEvent.Content) seen++; seen < 5 }.toList()
-        val stoppedAt = System.currentTimeMillis()
-        var lane = client.status().lane
-        while (lane != "idle" && System.currentTimeMillis() - stoppedAt < IDLE_WITHIN_MS) {
-            Thread.sleep(POLL_MS)
-            lane = client.status().lane
-        }
-        report("lane after cancel", "$lane within ${System.currentTimeMillis() - stoppedAt} ms")
+        ).takeWhile { event ->
+            if (event is ChatEvent.Content) seen++
+            (seen < CANCEL_AFTER).also { keep -> if (!keep) cancelledAt = SystemClock.elapsedRealtime() }
+        }.toList()
+        val returnedMs = SystemClock.elapsedRealtime() - cancelledAt
+        assertThat(seen).isEqualTo(CANCEL_AFTER)
+        assertThat(events.none { it is ChatEvent.Finished }).isTrue()
+        val (lane, idleMs) = waitForIdle(IDLE_WITHIN_MS)
+        report("cancel mid-reply", "collection returned ${returnedMs} ms after cancel; lane $lane ${idleMs} ms later")
+        assertThat(returnedMs).isLessThan(RETURN_WITHIN_MS)
         assertThat(lane).isEqualTo("idle")
+    }
+
+    @Test
+    fun cancellingWhileTheServerReadsALongPromptReturnsAtOnceAndFreesTheServer() = runBlocking {
+        needsServer()
+        val window = ourModel().contextLength ?: DEFAULT_WINDOW
+        // Fresh text every run, so no part of it is in the cache: the server has to read it all.
+        // Common words, about one token each, so the prompt fills most of the window.
+        val words = (1..(window * 3 / 5)).joinToString(" ") { COMMON_WORDS.random(Random) }
+        val seen = mutableListOf<ChatEvent>()
+        val job = launch(Dispatchers.Default) {
+            client.chatStream(ChatRequest(model, listOf(ChatMessage.user(words)), maxTokens = 64, thinking = false, reportProgress = true))
+                .collect { seen += it }
+        }
+        delay(PREFILL_CANCEL_MS)
+        val reading = client.status()
+        val cancelledAt = SystemClock.elapsedRealtime()
+        job.cancelAndJoin()
+        val returnedMs = SystemClock.elapsedRealtime() - cancelledAt
+        val (lane, idleMs) = waitForIdle(IDLE_WITHIN_MS)
+        report(
+            "cancel mid-prompt",
+            "lane before cancel '${reading.lane}', events ${seen.map { it::class.simpleName }.distinct()}; " +
+                "returned ${returnedMs} ms after cancel; lane $lane ${idleMs} ms later",
+        )
+        // The prompt was still being read: no answer had started.
+        assertThat(reading.lane).isEqualTo("prefilling")
+        assertThat(seen.none { it is ChatEvent.Content }).isTrue()
+        assertThat(returnedMs).isLessThan(RETURN_WITHIN_MS)
+        assertThat(lane).isEqualTo("idle")
+        // And the server answers the next request normally.
+        val after = client.chat(ChatRequest(model, listOf(ChatMessage.user("Say OK.")), maxTokens = 8, thinking = false))
+        assertThat(after.usage.completionTokens).isGreaterThan(0)
     }
 
     @Test
@@ -146,15 +212,26 @@ class ExecuServeOnPhoneTest {
         val wrongKey = runCatching { ExecuServe.localClient("not-a-key").models() }.exceptionOrNull() as ExecuServeException
         assertThat(wrongKey.httpStatus).isEqualTo(401)
         assertThat(wrongKey.code).isEqualTo("invalid_api_key")
+        assertThat(wrongKey.isRetryable).isFalse()
 
         val noModel = runCatching { client.chat(ChatRequest("no-such-model", listOf(ChatMessage.user("hi")))) }.exceptionOrNull() as ExecuServeException
         assertThat(noModel.httpStatus).isEqualTo(404)
         assertThat(noModel.code).isEqualTo("model_not_found")
 
-        val long = "word ".repeat(3_000)
-        val tooLong = runCatching { client.chat(ChatRequest(model, listOf(ChatMessage.user(long)), maxTokens = 16)) }.exceptionOrNull() as ExecuServeException
+        // An id that must be encoded reaches ExecuServe as one id, not as another route.
+        val odd = "no/such model+%é"
+        for (attempt in listOf<suspend () -> Unit>({ client.model(odd) }, { client.load(odd) })) {
+            val failure = runCatching { attempt() }.exceptionOrNull() as ExecuServeException
+            assertThat(failure.code).isEqualTo("model_not_found")
+            assertThat(failure.message).contains(odd)
+        }
+
+        val window = ourModel().contextLength ?: DEFAULT_WINDOW
+        val tooLong = runCatching { client.chat(ChatRequest(model, listOf(ChatMessage.user("word ".repeat(window * 3 / 2))), maxTokens = 16)) }
+            .exceptionOrNull() as ExecuServeException
         report("too long", "${tooLong.httpStatus} ${tooLong.code}: ${tooLong.message}")
         assertThat(tooLong.code).isEqualTo("context_length_exceeded")
+        assertThat(tooLong.isRetryable).isFalse()
     }
 
     @Test
@@ -189,16 +266,15 @@ class ExecuServeOnPhoneTest {
     @Test
     fun theSampleScreenAnswersThroughTheLibrary() {
         needsServer()
-        val intent = Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_KEY, key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_KEY, key)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         context.startActivity(intent)
         val ask = device.wait(Until.findObject(By.desc("ask")), UI_WAIT_MS)
         assertThat(ask).isNotNull()
         ask.click()
-        val answered = device.wait(
-            Until.findObject(By.desc("output").textContains("tokens")),
-            STREAM_TIMEOUT_MS,
-        )
+        val answered = device.wait(Until.findObject(By.desc("output").textContains("tokens")), STREAM_TIMEOUT_MS)
         val text = answered?.text.orEmpty()
         report("sample screen", text.replace('\n', ' '))
         assertThat(text).ignoringCase().contains("paris")
@@ -206,9 +282,20 @@ class ExecuServeOnPhoneTest {
 
     private companion object {
         const val TAG = "ExecuServeClientTest"
-        const val STREAM_TIMEOUT_MS = 120_000L
+        const val STREAM_TIMEOUT_MS = 180_000L
+        const val CANCEL_AFTER = 5
+        const val RETURN_WITHIN_MS = 1_000L
         const val IDLE_WITHIN_MS = 5_000L
-        const val POLL_MS = 100L
+        const val PREFILL_CANCEL_MS = 600L
+        const val POLL_MS = 50L
         const val UI_WAIT_MS = 10_000L
+        const val DEFAULT_WINDOW = 2048
+        val COMMON_WORDS = (
+            "time year people way day man thing woman life child world school state family student group country problem " +
+                "hand part place case week company system program question work government number night point home water room " +
+                "mother area money story fact month lot right study book eye job word business issue side kind head house " +
+                "service friend father power hour game line end member law car city community name president team minute idea " +
+                "kid body information back parent face others level office door health person art war history party result"
+            ).split(" ")
     }
 }

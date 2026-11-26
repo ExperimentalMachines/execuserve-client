@@ -1,0 +1,193 @@
+{
+  "backend": "xnnpack",
+  "target": null,
+  "tokenizer": "tokenizer.json",
+  "output_repo": "experimentalmachines/Qwen3-0.6B-ExecuTorch",
+  "source": {
+    "id": "Qwen/Qwen3-0.6B",
+    "sha": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "created_at": "2025-04-27T03:40:08+00:00",
+    "total_params": 751632384,
+    "family": "qwen3",
+    "variant": "instruct",
+    "license": {
+      "license": "apache-2.0",
+      "license_link": "https://huggingface.co/Qwen/Qwen3-0.6B/blob/main/LICENSE"
+    },
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  "toolchain": {
+    "executorch": "1.6.0",
+    "torch": "2.15.0",
+    "torchao": "0.18.0"
+  },
+  "recipe": {
+    "model_class": "qwen3_1_7b",
+    "converter": "qwen3",
+    "params": {
+      "dim": 1024,
+      "ffn_dim_multiplier": 1,
+      "hidden_dim": 3072,
+      "n_heads": 16,
+      "head_dim": 128,
+      "n_kv_heads": 8,
+      "n_layers": 28,
+      "norm_eps": 1e-06,
+      "rope_theta": 1000000.0,
+      "vocab_size": 151936,
+      "use_scaled_rope": false,
+      "use_hf_rope": true,
+      "attention_qkv_bias": false,
+      "use_qk_norm": true,
+      "qk_norm_before_rope": true
+    },
+    "export_llm_qmode": "8da4w",
+    "embedding_hqq": false,
+    "qmode": "8da4w",
+    "embedding_quantize": "8,0",
+    "prefill_chunk": 2048,
+    "kv_cache_dtype": "fp32",
+    "group_size": 32,
+    "int4_codes": "round-to-nearest",
+    "label": "8da4w-g32, int8 embeddings, int4 codes rounded to nearest",
+    "description": "ExecuTorch 1.6.0 `export_llm`: 8-bit dynamic activations and 4-bit weights in groups of 32, int8 per-channel embeddings, XNNPACK with extended ops, prefill chunk 2048, fp32 KV cache."
+  },
+  "window": {
+    "context": 2048,
+    "reason": "requested window 2048",
+    "kv_cache_bytes_per_token": 229376,
+    "kv_cache_ring_bytes": 0,
+    "device_resident_bytes": 1469730211,
+    "phone_budget_bytes": 5000000000,
+    "fits_phone_budget": true,
+    "table": [
+      {
+        "context": 32768,
+        "kv_cache_bytes": 7516192768,
+        "device_resident_bytes": 8579704637,
+        "export_peak_bytes": 43087231232,
+        "fits_device": false,
+        "fits_host": true
+      },
+      {
+        "context": 16384,
+        "kv_cache_bytes": 3758096384,
+        "device_resident_bytes": 4787718277,
+        "export_peak_bytes": 16780556544,
+        "fits_device": true,
+        "fits_host": true
+      },
+      {
+        "context": 8192,
+        "kv_cache_bytes": 1879048192,
+        "device_resident_bytes": 2891725096,
+        "export_peak_bytes": 9264363776,
+        "fits_device": true,
+        "fits_host": true
+      },
+      {
+        "context": 4096,
+        "kv_cache_bytes": 939524096,
+        "device_resident_bytes": 1943728506,
+        "export_peak_bytes": 6915553536,
+        "fits_device": true,
+        "fits_host": true
+      },
+      {
+        "context": 2048,
+        "kv_cache_bytes": 469762048,
+        "device_resident_bytes": 1469730211,
+        "export_peak_bytes": 6093469952,
+        "fits_device": true,
+        "fits_host": true
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "xnnpack/Qwen3-0.6B-8da4w-2k.pte",
+      "bytes": 496544896,
+      "sha256": "88b6a58beb1ccfe5c340795b7520110497e506a35c3894e288e4ada63349d644"
+    }
+  ],
+  "estimates": {
+    "pte_bytes_estimate": 499968163,
+    "pte_bytes_actual": 496544896,
+    "export_peak_bytes_estimate": 6093469952
+  },
+  "host": {
+    "nproc": 10,
+    "peak_rss_convert_bytes": 1745249894400,
+    "peak_rss_export_bytes": 4742633750528,
+    "peak_swap_used_bytes": null,
+    "min_mem_available_bytes": null,
+    "peak_in_use_bytes": null,
+    "peak_in_use_at": null,
+    "peak_cgroup_bytes": null,
+    "export_seconds": 138.4,
+    "total_seconds": 145.0
+  },
+  "conversion": {
+    "tensors": 311,
+    "tied_embeddings": false,
+    "dtypes": [
+      "torch.bfloat16"
+    ]
+  },
+  "metadata": {
+    "enable_dynamic_shape": true,
+    "get_bos_id": 151643,
+    "get_eos_ids": [
+      151645,
+      151643
+    ],
+    "get_max_context_len": 2048,
+    "get_max_seq_len": 2048,
+    "get_n_layers": 28,
+    "get_vocab_size": 151936,
+    "use_kv_cache": true,
+    "use_sdpa_with_kv_cache": true,
+    "methods": [
+      "enable_dynamic_shape",
+      "forward",
+      "get_bos_id",
+      "get_eos_ids",
+      "get_max_context_len",
+      "get_max_seq_len",
+      "get_n_layers",
+      "get_vocab_size",
+      "use_kv_cache",
+      "use_sdpa_with_kv_cache"
+    ]
+  },
+  "smoke": {
+    "prompt": "<|im_start|>user\nWhat is the capital of France? Answer with one word.<|im_end|>\n<|im_start|>assistant\n",
+    "template_error": null,
+    "reply": "<think>\nOkay, the user is asking for the capital of France, and they want the answer in one word. Let me think. France's capital is Paris. So, the answer is Paris. But wait, maybe they want it in a specific format? Like a word, so \"Paris\" is the correct one. Yeah, that's right. No more steps, just confirm.\n</think>\n\nParis<|im_end|>",
+    "tokens": 82,
+    "answered": true,
+    "answer_required": true,
+    "passed": true,
+    "problems": [],
+    "stats": {
+      "prefill_token_per_sec": 444.444,
+      "decode_token_per_sec": 123.288,
+      "prompt_tokens": 20,
+      "generated_tokens": 81,
+      "model_load_start_ms": 1795704120337,
+      "model_load_end_ms": 1795704120614,
+      "inference_start_ms": 1795704120614,
+      "inference_end_ms": 1795704121316,
+      "model_execution_start_ms": 1795704121307,
+      "model_execution_end_ms": 1795704121316,
+      "prompt_eval_end_ms": 1795704120659,
+      "first_token_ms": 1795704120659,
+      "aggregate_sampling_time_ms": 11,
+      "aggregate_model_execution_time_ms": 687,
+      "SCALING_FACTOR_UNITS_PER_SECOND": 1000
+    }
+  },
+  "run": {}
+}

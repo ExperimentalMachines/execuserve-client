@@ -26,3 +26,5 @@ rootProject.name = "execuserve-client"
 include(":client")
 // A small app that uses it, and whose instrumented tests run against ExecuServe on a phone.
 include(":sample")
+// Compiles :client's public API with nothing but :client on the classpath.
+include(":consumer-check")

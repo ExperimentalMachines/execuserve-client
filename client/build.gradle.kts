@@ -1,8 +1,8 @@
 /*
  * The client library: find ExecuServe on the phone, ask it to start, and call it.
  *
- * No HTTP library and no OpenAI SDK: HttpURLConnection and kotlinx.serialization are enough
- * for a server on 127.0.0.1, and an app that already uses an OpenAI SDK only needs
+ * OkHttp for the transport (internal: it does not appear in the API) and kotlinx.serialization
+ * for JSON. No OpenAI SDK: an app that already uses one only needs
  * [ExecuServeClient.openAiBaseUrl] and its key.
  */
 plugins {
@@ -35,9 +35,12 @@ kotlin {
 }
 
 dependencies {
+    // Both are in the public API: Flow and suspend functions, and StartExecuServe extends
+    // AndroidX's ActivityResultContract. JSON stays internal.
     api(libs.kotlinx.coroutines.core)
+    api(libs.androidx.activity)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.androidx.activity)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

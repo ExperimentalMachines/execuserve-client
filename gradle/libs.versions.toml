@@ -4,6 +4,10 @@ agp = "9.3.1"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.11.0"
 activity = "1.13.0"
+# The transport: its calls can be cancelled mid-read, which HttpURLConnection's cannot reliably
+# (its disconnect() waits on the lock a blocked chunked read holds). 4.12.0 is the version
+# OpenAI's Java SDK uses, so an app with both resolves one copy.
+okhttp = "4.12.0"
 junit = "4.13.2"
 truth = "1.4.4"
 androidxTestRunner = "1.7.0"
@@ -19,6 +23,7 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 androidx-activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }

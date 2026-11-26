@@ -1,12 +1,7 @@
 package org.experimentalmachines.execuserve.client
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -17,19 +12,24 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.BufferedReader
 import java.io.IOException
-import java.io.InputStreamReader
 import java.net.ConnectException
-import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
+import java.net.URISyntaxException
 import java.net.URLEncoder
+import java.net.UnknownServiceException
+import java.util.concurrent.TimeUnit
 
 /**
  * Calls an ExecuServe server.
@@ -37,12 +37,23 @@ import java.net.URLEncoder
  * For OpenAI's API itself, an OpenAI SDK pointed at [openAiBaseUrl] with the same key works
  * unchanged; use this class for what those SDKs do not expose: whether the server is up,
  * which models are installed and loaded, ExecuServe's `cached_tokens`, `timings` and prompt
- * progress, and its errors as typed codes.
+ * progress, and its errors by code.
  *
- * Every call blocks a thread, so each runs on [Dispatchers.IO].
+ * Every call runs on `Dispatchers.IO`, and cancelling the calling coroutine closes the
+ * connection at once, even mid-read; ExecuServe then stops the model within one step.
  *
- * @param serverUrl the server's root, such as `http://127.0.0.1:8080`, without `/v1`.
+ * What the calls throw:
+ * - [ExecuServeException]: the server answered with an error.
+ * - [ExecuServeUnreachableException]: nothing is listening at [serverUrl].
+ * - [ExecuServeProtocolException]: the answer was malformed, or a stream closed before it finished.
+ * - another `IOException`: the connection failed some other way (a timeout, a reset).
+ * - `CancellationException`: the caller cancelled.
+ *
+ * @param serverUrl the server's address, `http://127.0.0.1:8080`, with or without a trailing
+ *   `/v1` (so a [StartResult.Running] address works as is). ExecuServe's per-model addresses
+ *   (`/models/<id>/v1`) are not supported.
  * @param apiKey a key issued in ExecuServe (Hosting, Keys) or by its host CLI.
+ * @throws IllegalArgumentException when [serverUrl] is not an http(s) address of that form.
  */
 public class ExecuServeClient(
     serverUrl: String,
@@ -51,7 +62,16 @@ public class ExecuServeClient(
     /** Per read; a long prompt on a phone can take tens of seconds before the first byte. */
     private val readTimeoutMs: Int = 300_000,
 ) {
-    public val serverUrl: String = serverUrl.trimEnd('/').removeSuffix("/v1")
+    /** The server's root, normalised: scheme, host and port, no trailing slash, no `/v1`. */
+    public val serverUrl: String = normalise(serverUrl)
+
+    // Clients share one connection pool; each has its own timeouts. No silent retries: a
+    // retried POST would run the model twice.
+    private val http: OkHttpClient = shared.newBuilder()
+        .connectTimeout(connectTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+        .readTimeout(readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+        .retryOnConnectionFailure(false)
+        .build()
 
     /** For OpenAI SDKs: `baseUrl` / `base_url`. */
     public val openAiBaseUrl: String get() = "$serverUrl/v1"
@@ -59,117 +79,143 @@ public class ExecuServeClient(
     /** For Anthropic SDKs, which add `/v1` themselves. */
     public val anthropicBaseUrl: String get() = serverUrl
 
-    /** `GET /health`, which needs no key. False when nothing answers or the server is stopping. */
-    public suspend fun isUp(): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val body = send("GET", "/health", body = null, authorized = false).readJson()
-            body.string("status") == "ok"
-        } catch (_: IOException) {
-            false
-        }
+    /**
+     * `GET /health`, which needs no key. False when nothing answers, the answer is not
+     * ExecuServe's, or the server is stopping.
+     */
+    public suspend fun isUp(): Boolean = try {
+        cancellable { call -> readJson(connect(call, "GET", "/health", body = null, authorized = false)).string("status") == "ok" }
+    } catch (_: IOException) {
+        false
     }
 
     /** The installed models. */
-    public suspend fun models(): List<ModelInfo> = withContext(Dispatchers.IO) {
-        send("GET", "/v1/models").readJson().array("data").map { modelInfo(it.jsonObject) }
+    public suspend fun models(): List<ModelInfo> = cancellable { call ->
+        protocol("model list") { readJson(connect(call, "GET", "/v1/models")).array("data").map { modelInfo(it.jsonObject) } }
     }
 
     /** One installed model, by id or alias. */
-    public suspend fun model(id: String): ModelInfo = withContext(Dispatchers.IO) {
-        modelInfo(send("GET", "/v1/models/${encode(id)}").readJson())
+    public suspend fun model(id: String): ModelInfo = cancellable { call ->
+        modelInfo(readJson(connect(call, "GET", "/v1/models/${encode(id)}")))
     }
 
-    public suspend fun status(): ServerStatus = withContext(Dispatchers.IO) {
-        serverStatus(send("GET", "/v1/execuserve/status").readJson())
+    public suspend fun status(): ServerStatus = cancellable { call ->
+        serverStatus(readJson(connect(call, "GET", "/v1/execuserve/status")))
     }
 
     /** Loads a model now, so the first request does not wait for it. */
-    public suspend fun load(model: String): ServerStatus = withContext(Dispatchers.IO) {
-        serverStatus(send("POST", "/v1/execuserve/models/${encode(model)}/load", body = JsonObject(emptyMap())).readJson())
+    public suspend fun load(model: String): ServerStatus = cancellable { call ->
+        serverStatus(readJson(connect(call, "POST", "/v1/execuserve/models/${encode(model)}/load", body = JsonObject(emptyMap()))))
     }
 
     /** Frees a model's memory. */
-    public suspend fun unload(model: String): ServerStatus = withContext(Dispatchers.IO) {
-        serverStatus(send("POST", "/v1/execuserve/models/${encode(model)}/unload", body = JsonObject(emptyMap())).readJson())
+    public suspend fun unload(model: String): ServerStatus = cancellable { call ->
+        serverStatus(readJson(connect(call, "POST", "/v1/execuserve/models/${encode(model)}/unload", body = JsonObject(emptyMap()))))
     }
 
     /** One reply, returned when it is complete. */
-    public suspend fun chat(request: ChatRequest): ChatResult = withContext(Dispatchers.IO) {
-        val connection = send("POST", "/v1/chat/completions", body = chatBody(request, stream = false))
-        val ignored = connection.getHeaderField("x-execuserve-ignored")
+    public suspend fun chat(request: ChatRequest): ChatResult = cancellable { call ->
+        val response = connect(call, "POST", "/v1/chat/completions", body = chatBody(request, stream = false))
+        val ignored = response.header("x-execuserve-ignored")
             ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-        chatResult(connection.readJson(), ignored)
+        chatResult(readJson(response), ignored)
     }
 
     /**
-     * One reply as it is written. The flow ends after [ChatEvent.Completed]; cancelling the
-     * collector closes the connection, and ExecuServe stops the model within one step.
+     * One reply as it is written. The flow completes after [ChatEvent.Completed] and the
+     * server's end marker; a stream that closes before both throws
+     * [ExecuServeProtocolException]. Cancelling the collector closes the connection at once.
      */
-    public fun chatStream(request: ChatRequest): Flow<ChatEvent> = flow {
-        val connection = send("POST", "/v1/chat/completions", body = chatBody(request, stream = true))
-        try {
-            BufferedReader(InputStreamReader(connection.inputStream, Charsets.UTF_8)).use { reader ->
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val data = ServerSentEvents.next(reader) ?: break
-                    if (data == ServerSentEvents.DONE) break
-                    chunkEvents(json.parseToJsonElement(data).jsonObject).forEach { emit(it) }
+    public fun chatStream(request: ChatRequest): Flow<ChatEvent> = channelFlow {
+        cancellable { call ->
+            connect(call, "POST", "/v1/chat/completions", body = chatBody(request, stream = true)).use { response ->
+                val type = response.header("Content-Type").orEmpty()
+                if (!type.startsWith(EVENT_STREAM)) {
+                    throw ExecuServeProtocolException("Expected a server-sent event stream, got '$type'.")
                 }
+                val end = StreamEnd()
+                BufferedReader(response.body!!.charStream()).use { reader ->
+                    while (true) {
+                        val data = ServerSentEvents.next(reader)
+                            ?: throw ExecuServeProtocolException(
+                                "The stream closed before it finished${end.describe()}: the server may have failed after the reply began.",
+                            )
+                        if (data == ServerSentEvents.DONE) break
+                        val chunk = protocol("stream event") { json.parseToJsonElement(data).jsonObject }
+                        for (event in chunkEvents(chunk)) {
+                            end.see(event)
+                            send(event)
+                        }
+                    }
+                }
+                if (!end.complete) throw ExecuServeProtocolException("The stream ended without its finish and usage${end.describe()}.")
             }
-        } finally {
-            connection.disconnect()
         }
-    }.flowOn(Dispatchers.IO)
+    }
 
     // ------------------------------------------------------------------------------------
     // HTTP
     // ------------------------------------------------------------------------------------
 
-    private fun send(method: String, path: String, body: JsonObject? = null, authorized: Boolean = true): HttpURLConnection {
+    /** Sends one request; returns the response when it is a success, open for the caller to read and close. */
+    private fun connect(call: ActiveCall, method: String, path: String, body: JsonObject? = null, authorized: Boolean = true): Response {
         val url = serverUrl + path
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = connectTimeoutMs
-            readTimeout = readTimeoutMs
-            setRequestProperty("Accept", "application/json, text/event-stream")
-            if (authorized) setRequestProperty("Authorization", "Bearer $apiKey")
-        }
-        try {
-            if (body != null) {
-                val bytes = body.toString().toByteArray(Charsets.UTF_8)
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.setFixedLengthStreamingMode(bytes.size)
-                connection.outputStream.use { it.write(bytes) }
-            }
-            val status = connection.responseCode
-            if (status >= HTTP_ERROR) throw errorOf(connection, status)
-            return connection
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/json, text/event-stream")
+            .apply { if (authorized) header("Authorization", "Bearer $apiKey") }
+            .method(method, body?.toString()?.toRequestBody(JSON))
+            .build()
+        val started = http.newCall(request)
+        call.attach(started)
+        val response = try {
+            started.execute()
         } catch (failure: ConnectException) {
-            connection.disconnect()
+            if (call.isAborted) throw failure
             throw ExecuServeUnreachableException(url, failure)
-        } catch (failure: IOException) {
-            if (failure !is ExecuServeException) connection.disconnect()
-            throw failure
+        } catch (failure: UnknownServiceException) {
+            // OkHttp's refusal under Android's network security policy.
+            throw IOException(
+                "Plain HTTP to ${request.url.host} is blocked by this app's network security config. Point " +
+                    "android:networkSecurityConfig at @xml/execuserve_network_security_config (see the README).",
+                failure,
+            )
         }
+        if (response.code >= HTTP_ERROR) response.use { throw errorOf(it) }
+        return response
     }
 
-    private fun HttpURLConnection.readJson(): JsonObject = try {
-        json.parseToJsonElement(inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }).jsonObject
-    } finally {
-        disconnect()
+    private fun readJson(response: Response): JsonObject = response.use {
+        val text = it.body!!.string()
+        protocol("response") { json.parseToJsonElement(text).jsonObject }
     }
 
-    private fun errorOf(connection: HttpURLConnection, status: Int): ExecuServeException {
-        val text = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-        val retryAfter = connection.getHeaderField("Retry-After")?.trim()?.toIntOrNull()
-        connection.disconnect()
-        val error = runCatching { json.parseToJsonElement(text).jsonObject["error"]?.jsonObject }.getOrNull()
+    private fun errorOf(response: Response): ExecuServeException {
+        val status = response.code
+        val text = runCatching { response.body!!.string() }.getOrDefault("")
+        val retryAfter = response.header("Retry-After")?.trim()?.toIntOrNull()
+        val error = runCatching { json.parseToJsonElement(text).jsonObject["error"] as? JsonObject }.getOrNull()
         return if (error != null) {
-            apiError(error, status, retryAfter)
+            apiError(error, status, retryAfter, afterStreamStarted = false)
         } else {
-            ExecuServeException(status, null, null, null, text.ifBlank { "HTTP $status" }, retryAfter)
+            ExecuServeException(status, null, null, null, text.take(MAX_ERROR_CHARS).ifBlank { "HTTP $status" }, retryAfter)
         }
+    }
+
+    /** Which of a stream's closing events have arrived. */
+    private class StreamEnd {
+        private var finished = false
+        private var completed = false
+        private var events = 0
+        val complete: Boolean get() = finished && completed
+
+        fun see(event: ChatEvent) {
+            events++
+            if (event is ChatEvent.Finished) finished = true
+            if (event is ChatEvent.Completed) completed = true
+        }
+
+        fun describe(): String = " (after $events events; finish ${if (finished) "seen" else "missing"}, usage ${if (completed) "seen" else "missing"})"
     }
 
     // ------------------------------------------------------------------------------------
@@ -178,9 +224,42 @@ public class ExecuServeClient(
 
     internal companion object {
         private const val HTTP_ERROR = 400
+        private const val MAX_ERROR_CHARS = 500
+        private const val EVENT_STREAM = "text/event-stream"
         private val json = Json { ignoreUnknownKeys = true }
+        private val JSON = "application/json".toMediaType()
+        private val shared = OkHttpClient()
 
-        private fun encode(id: String): String = URLEncoder.encode(id, "UTF-8").replace("+", "%20")
+        /** Only http(s), a host, an optional port, and no path but an optional `/v1`. */
+        fun normalise(serverUrl: String): String {
+            val uri = try {
+                URI(serverUrl.trim())
+            } catch (failure: URISyntaxException) {
+                throw IllegalArgumentException("Not a URL: '$serverUrl'", failure)
+            }
+            require(uri.scheme == "http" || uri.scheme == "https") { "ExecuServe is reached over http or https, not '${uri.scheme}': '$serverUrl'" }
+            require(!uri.host.isNullOrEmpty()) { "The address has no host: '$serverUrl'" }
+            require(uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null) {
+                "The address must not carry a user, query or fragment: '$serverUrl'"
+            }
+            val path = uri.rawPath.orEmpty().trimEnd('/')
+            require(path.isEmpty() || path == "/v1") {
+                "The address must be the server's root (optionally with /v1); per-model addresses are not supported: '$serverUrl'"
+            }
+            return URI(uri.scheme, null, uri.host, uri.port, null, null, null).toString()
+        }
+
+        /** One path segment: `/` and spaces encoded too, so an id never becomes two segments. */
+        fun encode(id: String): String = URLEncoder.encode(id, "UTF-8").replace("+", "%20")
+
+        /** Malformed JSON, or JSON of the wrong shape, as the protocol error it is. */
+        private inline fun <T> protocol(what: String, read: () -> T): T = try {
+            read()
+        } catch (failure: IllegalArgumentException) {
+            throw ExecuServeProtocolException("ExecuServe's $what was not the JSON expected: ${failure.message}", failure)
+        } catch (failure: IllegalStateException) {
+            throw ExecuServeProtocolException("ExecuServe's $what was not the JSON expected: ${failure.message}", failure)
+        }
 
         fun chatBody(request: ChatRequest, stream: Boolean): JsonObject = buildJsonObject {
             put("model", request.model)
@@ -205,10 +284,10 @@ public class ExecuServeClient(
             }
         }
 
-        fun chatResult(body: JsonObject, ignored: List<String>): ChatResult {
+        fun chatResult(body: JsonObject, ignored: List<String>): ChatResult = protocol("chat completion") {
             val choice = body.array("choices").firstOrNull()?.jsonObject
             val message = choice?.obj("message")
-            return ChatResult(
+            ChatResult(
                 id = body.string("id").orEmpty(),
                 model = body.string("model").orEmpty(),
                 content = message?.string("content").orEmpty(),
@@ -222,60 +301,67 @@ public class ExecuServeClient(
 
         /** The events one `chat.completion.chunk` (or an error sent after the headers) carries. */
         fun chunkEvents(chunk: JsonObject): List<ChatEvent> {
-            chunk.obj("error")?.let { throw apiError(it, status = 200, retryAfter = null) }
+            chunk.obj("error")?.let { throw apiError(it, status = 200, retryAfter = null, afterStreamStarted = true) }
             val events = mutableListOf<ChatEvent>()
-            chunk.obj("prompt_progress")?.let { progress ->
-                events += ChatEvent.PromptProgress(
-                    processedChars = progress.int("processed") ?: 0,
-                    totalChars = progress.int("total") ?: 0,
-                    cachedTokens = progress.int("cache_tokens") ?: 0,
-                    timeMs = progress.long("time_ms") ?: 0,
-                )
-            }
-            chunk.array("choices").firstOrNull()?.jsonObject?.let { choice ->
-                choice.obj("delta")?.let { delta ->
-                    delta.string("reasoning_content")?.takeIf { it.isNotEmpty() }?.let { events += ChatEvent.Reasoning(it) }
-                    delta.string("content")?.takeIf { it.isNotEmpty() }?.let { events += ChatEvent.Content(it) }
+            protocol("stream event") {
+                chunk.obj("prompt_progress")?.let { progress ->
+                    events += ChatEvent.PromptProgress(
+                        processedChars = progress.int("processed") ?: 0,
+                        totalChars = progress.int("total") ?: 0,
+                        cachedTokens = progress.int("cache_tokens") ?: 0,
+                        timeMs = progress.long("time_ms") ?: 0,
+                    )
                 }
-                choice.string("finish_reason")?.let { events += ChatEvent.Finished(it) }
+                chunk.array("choices").firstOrNull()?.jsonObject?.let { choice ->
+                    choice.obj("delta")?.let { delta ->
+                        delta.string("reasoning_content")?.takeIf { it.isNotEmpty() }?.let { events += ChatEvent.Reasoning(it) }
+                        delta.string("content")?.takeIf { it.isNotEmpty() }?.let { events += ChatEvent.Content(it) }
+                    }
+                    choice.string("finish_reason")?.let { events += ChatEvent.Finished(it) }
+                }
+                chunk.obj("usage")?.let { events += ChatEvent.Completed(usage(it), chunk.obj("timings")?.let(::timings)) }
             }
-            chunk.obj("usage")?.let { events += ChatEvent.Completed(usage(it), chunk.obj("timings")?.let(::timings)) }
             return events
         }
 
-        fun apiError(error: JsonObject, status: Int, retryAfter: Int?): ExecuServeException = ExecuServeException(
+        fun apiError(error: JsonObject, status: Int, retryAfter: Int?, afterStreamStarted: Boolean): ExecuServeException = ExecuServeException(
             httpStatus = status,
             type = error.string("type"),
             code = error.string("code"),
             param = error.string("param"),
             message = error.string("message") ?: "HTTP $status",
             retryAfterSeconds = retryAfter,
+            afterStreamStarted = afterStreamStarted,
         )
 
-        fun modelInfo(model: JsonObject): ModelInfo = ModelInfo(
-            id = model.string("id").orEmpty(),
-            contextLength = model.int("context_length"),
-            loaded = model.bool("loaded") ?: false,
-            family = model.string("family"),
-            sizeBytes = model.long("size_bytes") ?: 0,
-            backend = model.string("backend").orEmpty(),
-            aliases = model.array("aliases").mapNotNull { (it as? JsonPrimitive)?.content },
-            ownedBy = model.string("owned_by").orEmpty(),
-            capabilities = model.array("capabilities").mapNotNull { (it as? JsonPrimitive)?.content },
-        )
+        fun modelInfo(model: JsonObject): ModelInfo = protocol("model") {
+            ModelInfo(
+                id = model.string("id") ?: throw IllegalStateException("a model without an id"),
+                contextLength = model.int("context_length"),
+                loaded = model.bool("loaded") ?: false,
+                family = model.string("family"),
+                sizeBytes = model.long("size_bytes") ?: 0,
+                backend = model.string("backend").orEmpty(),
+                aliases = model.array("aliases").mapNotNull { (it as? JsonPrimitive)?.content },
+                ownedBy = model.string("owned_by").orEmpty(),
+                capabilities = model.array("capabilities").mapNotNull { (it as? JsonPrimitive)?.content },
+            )
+        }
 
-        fun serverStatus(status: JsonObject): ServerStatus = ServerStatus(
-            version = status.string("version").orEmpty(),
-            lane = status.string("lane").orEmpty(),
-            admission = status.string("admission").orEmpty(),
-            queued = status.int("queued") ?: 0,
-            resident = status.array("resident").map { element ->
-                val model = element.jsonObject
-                ResidentModel(model.string("id").orEmpty(), model.int("context_length") ?: 0, model.int("held_tokens") ?: 0)
-            },
-            broken = status.obj("broken")?.mapValues { (_, reason) -> (reason as? JsonPrimitive)?.content.orEmpty() }.orEmpty(),
-            raw = status,
-        )
+        fun serverStatus(status: JsonObject): ServerStatus = protocol("status") {
+            ServerStatus(
+                version = status.string("version").orEmpty(),
+                lane = status.string("lane").orEmpty(),
+                admission = status.string("admission").orEmpty(),
+                queued = status.int("queued") ?: 0,
+                resident = status.array("resident").map { element ->
+                    val model = element.jsonObject
+                    ResidentModel(model.string("id").orEmpty(), model.int("context_length") ?: 0)
+                },
+                broken = status.obj("broken")?.mapValues { (_, reason) -> (reason as? JsonPrimitive)?.content.orEmpty() }.orEmpty(),
+                rawJson = status.toString(),
+            )
+        }
 
         private fun usage(usage: JsonObject?): Usage = Usage(
             promptTokens = usage?.int("prompt_tokens") ?: 0,

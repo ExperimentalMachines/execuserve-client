@@ -15,6 +15,7 @@ import java.io.BufferedReader
 import java.io.StringReader
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.util.concurrent.Executors
 
 /**
  * The client against canned ExecuServe answers on a local port: the request it sends, how it
@@ -27,19 +28,30 @@ class ExecuServeClientTest {
     private val authorizations = mutableListOf<String?>()
     private var handler: (HttpExchange) -> Unit = { reply(it, 404, """{"error":{"message":"no","type":"x","code":"not_found"}}""") }
 
+    private val pool = Executors.newCachedThreadPool()
+    private val rawPaths = mutableListOf<String>()
+
     @Before
     fun start() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        // A handler that stalls must not stall the next request.
+        server.executor = pool
         server.createContext("/") { exchange ->
-            requests += exchange.requestURI.path to exchange.requestBody.bufferedReader().readText()
-            authorizations += exchange.requestHeaders.getFirst("Authorization")
+            synchronized(requests) {
+                rawPaths += exchange.requestURI.rawPath
+                requests += exchange.requestURI.path to exchange.requestBody.bufferedReader().readText()
+                authorizations += exchange.requestHeaders.getFirst("Authorization")
+            }
             handler(exchange)
         }
         server.start()
     }
 
     @After
-    fun stop() = server.stop(0)
+    fun stop() {
+        server.stop(0)
+        pool.shutdownNow()
+    }
 
     private fun client() = ExecuServeClient("http://127.0.0.1:${server.address.port}/v1", "k-123")
 
@@ -146,14 +158,22 @@ class ExecuServeClientTest {
     @Test
     fun `an error after the stream began is thrown, not swallowed`() = runTest {
         handler = { exchange ->
+            exchange.responseHeaders.add("Content-Type", "text/event-stream")
             exchange.sendResponseHeaders(200, 0)
             exchange.responseBody.bufferedWriter().use { out ->
-                out.write("""data: {"error":{"message":"Prompt too long","type":"invalid_request_error","code":"context_length_exceeded","param":"messages"}}""" + "\n\n")
+                out.write("""data: {"choices":[{"index":0,"delta":{"content":"Par"},"finish_reason":null}]}""" + "\n\n")
+                out.write("""data: {"error":{"message":"The phone is too hot","type":"server_error","code":"server_overloaded","param":null}}""" + "\n\n")
             }
         }
-        val failure = runCatching { client().chatStream(ChatRequest("m", listOf(ChatMessage.user("hi")))).toList() }.exceptionOrNull()
-        assertThat(failure).isInstanceOf(ExecuServeException::class.java)
-        assertThat((failure as ExecuServeException).code).isEqualTo("context_length_exceeded")
+        val seen = mutableListOf<ChatEvent>()
+        val failure = runCatching { client().chatStream(ChatRequest("m", listOf(ChatMessage.user("hi")))).collect { seen += it } }.exceptionOrNull()
+        assertThat(seen).containsExactly(ChatEvent.Content("Par"))
+        failure as ExecuServeException
+        assertThat(failure.code).isEqualTo("server_overloaded")
+        assertThat(failure.httpStatus).isEqualTo(200)
+        assertThat(failure.afterStreamStarted).isTrue()
+        // Retryable by its code, though its status is the stream's 200.
+        assertThat(failure.isRetryable).isTrue()
     }
 
     @Test

@@ -1,0 +1,168 @@
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest:
+INSTRUMENTATION_STATUS: test=aGreedyAnswerIsRightAndTheSecondTurnReusesTheCache
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] turn 1: Paris | Usage(promptTokens=24, completionTokens=2, cachedTokens=0) | Timings(queueMs=0, loadMs=0, firstTokenMs=115, cachedTokens=0, promptTokens=24, promptMs=114, promptPerSecond=210.52, predictedTokens=2, predictedMs=17, predictedPerSecond=117.64)
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] turn 2: Tokyo | Usage(promptTokens=46, completionTokens=3, cachedTokens=25) | Timings(queueMs=1, loadMs=0, firstTokenMs=57, cachedTokens=25, promptTokens=21, promptMs=56, promptPerSecond=375.0, predictedTokens=3, predictedMs=17, predictedPerSecond=176.47)
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=aGreedyAnswerIsRightAndTheSecondTurnReusesTheCache
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=theServerListsTheModelAndLoadsAndUnloadsIt
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] model: ModelInfo(id=qwen3-0.6b-8da4w-2k, contextLength=2048, loaded=true, family=qwen3, sizeBytes=496544896, backend=executorch-xnnpack, aliases=[qwen3-0.6b], ownedBy=Qwen, capabilities=[completions, chat, tools, reasoning])
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=theServerListsTheModelAndLoadsAndUnloadsIt
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=execuServeIsFoundAndItsStartLinkResolvesToItsConfirmation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=execuServeIsFoundAndItsStartLinkResolvesToItsConfirmation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=openAisOwnJavaSdkWorksAgainstTheSameAddress
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] openai-java: Paris | CompletionUsage{completionTokens=2, promptTokens=24, totalTokens=26, completionTokensDetails=, promptTokensDetails=PromptTokensDetails{audioTokens=, cacheWriteTokens=, cachedTokens=0, imageTokens=, textTokens=, additionalProperties={}}, additionalProperties={}}
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] openai-java stream: Paris
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=openAisOwnJavaSdkWorksAgainstTheSameAddress
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=refusalsArriveAsTypedCodes
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] too long: 400 context_length_exceeded: This prompt is about 3857 tokens; 'qwen3-0.6b-8da4w-2k' was exported with a 2048-token window.
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=refusalsArriveAsTypedCodes
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=aStreamReportsProgressThenThinkingThenTheAnswerThenUsage
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] stream kinds: [PromptProgress, Reasoning, Content, Finished, Completed]
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] stream: reasoning 565 chars, content 'The largest planet in the solar system is **Jupiter**.'
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=aStreamReportsProgressThenThinkingThenTheAnswerThenUsage
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=cancellingWhileTheServerReadsALongPromptReturnsAtOnceAndFreesTheServer
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] cancel mid-prompt: lane before cancel 'prefilling', events [PromptProgress]; returned 3 ms after cancel; lane idle 230 ms later
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=cancellingWhileTheServerReadsALongPromptReturnsAtOnceAndFreesTheServer
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=theSampleScreenAnswersThroughTheLibrary
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] sample screen: Paris  qwen3-0.6b-8da4w-2k · 2 tokens · 87.0 tok/s
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=theSampleScreenAnswersThroughTheLibrary
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=cancellingAStreamMidReplyClosesItAndFreesTheServer
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[ExecuServeClientTest] cancel mid-reply: collection returned 2 ms after cancel; lane idle 69 ms later
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=cancellingAStreamMidReplyClosesItAndFreesTheServer
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 10.07
+
+OK (9 tests)
+
+
+INSTRUMENTATION_CODE: -1

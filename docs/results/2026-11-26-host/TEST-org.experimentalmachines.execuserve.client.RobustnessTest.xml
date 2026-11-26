@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.experimentalmachines.execuserve.client.RobustnessTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-11-26T15:28:20.154Z" hostname="Alphas-MacBook-Air.local" time="1.347">
+  <properties/>
+  <testcase name="cancelling a stream that is silent after its headers returns at once" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.413"/>
+  <testcase name="cancelling while the server has not sent headers returns at once" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.405"/>
+  <testcase name="a complete stream still completes" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.005"/>
+  <testcase name="the server's deadline, 504 timeout, is retryable" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.004"/>
+  <testcase name="JSON of the wrong shape is a protocol error" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.004"/>
+  <testcase name="a body that is not JSON is a protocol error, and an error page keeps its text" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.006"/>
+  <testcase name="a stream cut off before DONE is a protocol error, after the events it did carry" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.007"/>
+  <testcase name="an answer that is not an event stream is a protocol error" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.003"/>
+  <testcase name="addresses are normalised to the server's root, and anything else is refused" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.001"/>
+  <testcase name="a model id is always one encoded path segment" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.005"/>
+  <testcase name="a refusal on the request itself is not retryable" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.003"/>
+  <testcase name="cancelling a stream of keep-alives only returns at once, and the server sees the client go" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.486"/>
+  <testcase name="DONE without the finish and the usage is a protocol error" classname="org.experimentalmachines.execuserve.client.RobustnessTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

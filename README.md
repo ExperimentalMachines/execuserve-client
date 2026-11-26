@@ -37,12 +37,18 @@ Not in this library:
 
 ## Setup
 
-The first Maven Central release is [being prepared](docs/publishing.md). Until it is
-published, include the `client` module as a Gradle project, and its
-dependencies come with it: `androidx.activity` and `kotlinx-coroutines-core` (both in its API),
-`kotlinx-serialization-json` and OkHttp 4.12 (internal; 4.12 is the version OpenAI's Java SDK
-uses). A bare AAR from `./gradlew :client:assembleRelease` carries no dependency metadata, so
-with one you add those four yourself. Android 12 (API 31) or later, as ExecuServe.
+Requires **Android 12 (API 31)+**, `compileSdk` **36+**, and Android Gradle Plugin **8.9.1+**
+(the latter two come from AndroidX Activity). With `google()` and `mavenCentral()` in your
+repositories, add this to your app's `build.gradle.kts`:
+
+```kotlin
+dependencies {
+    implementation("org.experimentalmachines:execuserve-client:0.1.0")
+}
+```
+
+Gradle resolves the library's dependencies automatically. See [publishing](docs/publishing.md)
+for the release process and local package checks.
 
 **One manifest line is yours to add.** ExecuServe speaks plain HTTP on loopback, Android
 refuses cleartext for apps targeting API 28+, and a library cannot allow it for you:

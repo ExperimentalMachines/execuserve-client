@@ -1,9 +1,9 @@
 # Publishing
 
-Target: `org.experimentalmachines:execuserve-client:0.1.0` on Maven Central.
+Coordinates: `org.experimentalmachines:execuserve-client:0.1.0` on Maven Central.
 
-**Status: release preparation; not yet published.** Namespace verification must be complete
-before Central can accept this release.
+**Status: published.** The signed `0.1.0` release passed Central validation with no errors or
+warnings. The README contains the dependency to use in Android apps.
 
 ## Check the package locally
 
@@ -20,8 +20,9 @@ than generated API HTML.
 
 ## Publish
 
-The Central account must own the verified `org.experimentalmachines` namespace. Its user
-token and signing key are read from `~/.gradle/gradle.properties` or Gradle environment
+For the next release, update `VERSION_NAME` in `gradle.properties`. Published versions cannot
+be replaced. The Central account must own the verified `org.experimentalmachines` namespace.
+Its user token and signing key are read from `~/.gradle/gradle.properties` or Gradle environment
 properties; they do not belong in this repository.
 
 ```sh
@@ -43,3 +44,12 @@ releases.
 References: [Central requirements](https://central.sonatype.org/publish/requirements/),
 [namespace verification](https://central.sonatype.org/register/namespace/),
 [Gradle publishing plugin](https://vanniktech.github.io/gradle-maven-publish-plugin/central/).
+
+## 0.1.0 verification
+
+The public AAR, sources, documentation JAR and POM downloaded from Maven Central match the
+locally checked artifacts. The downloaded AAR's PGP signature verifies with the release key.
+A separate Android consumer compiled the public API using only `google()` and `mavenCentral()`
+(AGP 9.3.1, compile SDK 36, JDK 17), with no project dependency or local Maven repository.
+
+[View the release on Maven Central](https://central.sonatype.com/artifact/org.experimentalmachines/execuserve-client/0.1.0).

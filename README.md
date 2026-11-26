@@ -16,7 +16,7 @@ what an app needs around those calls:
 
 [![Showcase: an ordinary app streaming answers from the model ExecuServe serves on the same phone](docs/media/execuserve-client-showcase-preview.gif)](docs/media/execuserve-client-showcase.mp4)
 
-**[Watch the one-minute showcase](docs/media/execuserve-client-showcase.mp4)** (1080p, 64 s),
+**[Watch the showcase](docs/media/execuserve-client-showcase.mp4)** (1080p, 40 s),
 filmed on a Snapdragon 8 Elite phone with airplane mode on: the client sample asks ExecuServe
 to start, the person approves, and answers stream in from the phone's own model, each step beside
 the client code that does it. [How it was made](docs/showcase.md).

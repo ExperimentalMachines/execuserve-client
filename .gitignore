@@ -9,3 +9,7 @@ local.properties
 /test-model/
 *.pte
 tokenizer.json
+
+# Showcase renderer imports.
+__pycache__/
+*.pyc

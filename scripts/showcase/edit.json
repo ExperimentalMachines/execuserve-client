@@ -1,15 +1,47 @@
 {
-  "_about": "The edit of take 2 (recorded 2026-11-27 on QDC unit f3b4a4c5): which seconds of raw.mp4 each scene uses, at what speed, under which caption. Times are seconds into raw.mp4, found by scene detection on the footage. A new take needs new times.",
-  "title_seconds": 4.5,
-  "end_seconds": 8,
+  "_about": "Take 2, 2026-11-27, QDC f3b4a4c5. Each source interval plays once at1×. The title/mark settle into the header as the phone rises. Between steps, short cross-dissolves keep the header/frame anchored and the tracker glides. Results/closing use a whole-card push. Both footage streams advance during overlaps. No pauses, replay or crop overlays.",
+  "intro_seconds": 3.2,
+  "transition_seconds": 0.6,
+  "results_seconds": 8,
+  "end_seconds": 3.8,
   "scenes": [
-    {"step": 1, "from": 0.8, "to": 8.3, "speed": 1},
-    {"step": 2, "from": 20.6, "to": 27.6, "speed": 1},
-    {"step": 3, "from": 40.9, "to": 46.4, "speed": 1},
-    {"step": 4, "from": 60.2, "to": 66.4, "speed": 1},
-    {"step": 5, "from": 81.4, "to": 90.4, "speed": 3, "badge": "3× speed"},
-    {"step": 5, "from": 95.8, "to": 102.8, "speed": 1, "badge": "Real time"},
-    {"step": 5, "from": 97.55, "to": 98.85, "speed": 0.2, "badge": "Replay, 5× slower", "hold_after": 1.5},
-    {"step": 6, "from": 109.9, "to": 117.4, "speed": 1}
-  ]
+    {
+      "step": 1,
+      "from": 4.0,
+      "seconds": 4.8,
+      "speed": 1
+    },
+    {
+      "step": 2,
+      "from": 22.2,
+      "seconds": 5.2,
+      "speed": 1
+    },
+    {
+      "step": 3,
+      "from": 41.7,
+      "seconds": 4.0,
+      "speed": 1
+    },
+    {
+      "step": 4,
+      "from": 60.8,
+      "seconds": 5.0,
+      "speed": 1
+    },
+    {
+      "step": 5,
+      "from": 96.9,
+      "seconds": 5.5,
+      "speed": 1
+    },
+    {
+      "step": 6,
+      "from": 110.2,
+      "seconds": 4.2,
+      "speed": 1
+    }
+  ],
+  "intro_transition_seconds": 0.8,
+  "step_transition_seconds": 0.26666666666666666
 }

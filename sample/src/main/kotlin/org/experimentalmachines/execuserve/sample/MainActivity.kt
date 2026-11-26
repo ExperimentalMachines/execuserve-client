@@ -175,9 +175,12 @@ class MainActivity : ComponentActivity() {
                             if (firstTokenMs < 0) firstTokenMs = SystemClock.elapsedRealtime() - started
                             output.append(event.text)
                         }
-                        is ChatEvent.Completed -> stats.text =
-                            "${model.id} · ${event.usage.completionTokens} tokens · first token $firstTokenMs ms" +
-                            (event.timings?.let { " · %.1f tok/s".format(it.predictedPerSecond) } ?: "")
+                        is ChatEvent.Completed -> stats.text = listOfNotNull(
+                            model.id,
+                            "${event.usage.completionTokens} tokens",
+                            "first token $firstTokenMs ms",
+                            event.timings?.let { "%.1f tok/s".format(it.predictedPerSecond) },
+                        ).joinToString(" · ")
                         else -> Unit
                     }
                 }

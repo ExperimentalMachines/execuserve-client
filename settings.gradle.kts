@@ -15,6 +15,12 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        if (providers.gradleProperty("usePublishedClient").orNull == "true") {
+            maven {
+                url = uri(layout.rootDirectory.dir("build/release-repository"))
+                content { includeGroup(providers.gradleProperty("GROUP").get()) }
+            }
+        }
         google()
         mavenCentral()
     }

@@ -37,7 +37,8 @@ Not in this library:
 
 ## Setup
 
-The library is not on Maven yet. Include the `client` module as a Gradle project, and its
+The first Maven Central release is [being prepared](docs/publishing.md). Until it is
+published, include the `client` module as a Gradle project, and its
 dependencies come with it: `androidx.activity` and `kotlinx-coroutines-core` (both in its API),
 `kotlinx-serialization-json` and OkHttp 4.12 (internal; 4.12 is the version OpenAI's Java SDK
 uses). A bare AAR from `./gradlew :client:assembleRelease` carries no dependency metadata, so

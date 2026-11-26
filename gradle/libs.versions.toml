@@ -1,6 +1,7 @@
 [versions]
 # The versions ExecuServe builds with, so one Gradle cache serves both repositories.
 agp = "9.3.1"
+mavenPublish = "0.37.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.11.0"
 activity = "1.13.0"
@@ -34,3 +35,4 @@ openai-java = { group = "com.openai", name = "openai-java", version.ref = "opena
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }

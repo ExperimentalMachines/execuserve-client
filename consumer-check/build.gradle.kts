@@ -24,5 +24,9 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":client"))
+    if (providers.gradleProperty("usePublishedClient").orNull == "true") {
+        implementation("${providers.gradleProperty("GROUP").get()}:execuserve-client:${providers.gradleProperty("VERSION_NAME").get()}")
+    } else {
+        implementation(project(":client"))
+    }
 }

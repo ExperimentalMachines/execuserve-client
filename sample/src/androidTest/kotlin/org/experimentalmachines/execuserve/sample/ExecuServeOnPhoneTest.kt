@@ -283,10 +283,12 @@ class ExecuServeOnPhoneTest {
         val ask = device.wait(Until.findObject(By.desc("ask")), UI_WAIT_MS)
         assertThat(ask).isNotNull()
         ask.click()
-        val answered = device.wait(Until.findObject(By.desc("output").textContains("tokens")), STREAM_TIMEOUT_MS)
-        val text = answered?.text.orEmpty()
-        report("sample screen", text.replace('\n', ' '))
-        assertThat(text).ignoringCase().contains("paris")
+        // The stats line appears when the stream's usage arrives, after the whole answer.
+        val stats = device.wait(Until.findObject(By.desc("stats").textContains("tokens")), STREAM_TIMEOUT_MS)
+        val answer = device.findObject(By.desc("output"))?.text.orEmpty()
+        report("sample screen", "${answer.trim()} | ${stats?.text}")
+        assertThat(stats?.text).contains("first token")
+        assertThat(answer).ignoringCase().contains("paris")
     }
 
     private companion object {

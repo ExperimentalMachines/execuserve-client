@@ -14,6 +14,13 @@ what an app needs around those calls:
   apart from the answer, and errors with ExecuServe's codes (`invalid_api_key`,
   `model_not_found`, `context_length_exceeded`, ...).
 
+[![Showcase: an ordinary app streaming answers from the model ExecuServe serves on the same phone](docs/media/execuserve-client-showcase-preview.gif)](docs/media/execuserve-client-showcase.mp4)
+
+**[Watch the one-minute showcase](docs/media/execuserve-client-showcase.mp4)** (1080p, 64 s),
+filmed on a Snapdragon 8 Elite phone with airplane mode on: the client sample asks ExecuServe
+to start, the person approves, and answers stream in from the phone's own model, each step beside
+the client code that does it. [How it was made](docs/showcase.md).
+
 It is a thin layer over OkHttp (the transport, internal to the library) and
 kotlinx.serialization. If your app already uses an OpenAI SDK, keep it and point it at
 `client.openAiBaseUrl` with the same key; the tests below check that OpenAI's own Java SDK
@@ -191,6 +198,7 @@ phone (Android 16) and an Android 12 emulator, plus a second phone unit
 - `scripts/test-on-phone.sh`: the on-phone tests; `scripts/check_run.py` decides whether a run passed.
 - `scripts/bench-on-phone.sh`: speed and latency (`LatencyBenchmark`), summarised by `scripts/summarize_bench.py`.
 - `docs/results/`: what each run measured, with its raw output.
+- `docs/showcase.md`, `docs/media/`: the showcase video; `scripts/showcase/` records and edits it.
 
 ## License
 

@@ -1,0 +1,15 @@
+{
+  "_about": "The edit of take 2 (recorded 2026-11-27 on QDC unit f3b4a4c5): which seconds of raw.mp4 each scene uses, at what speed, under which caption. Times are seconds into raw.mp4, found by scene detection on the footage. A new take needs new times.",
+  "title_seconds": 4.5,
+  "end_seconds": 8,
+  "scenes": [
+    {"step": 1, "from": 0.8, "to": 8.3, "speed": 1},
+    {"step": 2, "from": 20.6, "to": 27.6, "speed": 1},
+    {"step": 3, "from": 40.9, "to": 46.4, "speed": 1},
+    {"step": 4, "from": 60.2, "to": 66.4, "speed": 1},
+    {"step": 5, "from": 81.4, "to": 90.4, "speed": 3, "badge": "3× speed"},
+    {"step": 5, "from": 95.8, "to": 102.8, "speed": 1, "badge": "Real time"},
+    {"step": 5, "from": 97.55, "to": 98.85, "speed": 0.2, "badge": "Replay, 5× slower", "hold_after": 1.5},
+    {"step": 6, "from": 109.9, "to": 117.4, "speed": 1}
+  ]
+}

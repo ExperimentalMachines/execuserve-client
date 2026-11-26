@@ -7,10 +7,10 @@ org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest:
 INSTRUMENTATION_STATUS: test=aGreedyAnswerIsRightAndTheSecondTurnReusesTheCache
 INSTRUMENTATION_STATUS_CODE: 1
 INSTRUMENTATION_STATUS: stream=
-[ExecuServeClientTest] turn 1: Paris | Usage(promptTokens=24, completionTokens=2, cachedTokens=0) | Timings(queueMs=0, loadMs=0, firstTokenMs=36, cachedTokens=0, promptTokens=24, promptMs=35, promptPerSecond=685.71, predictedTokens=2, predictedMs=8, predictedPerSecond=250.0)
+[ExecuServeClientTest] turn 1: Paris | Usage(promptTokens=24, completionTokens=2, cachedTokens=0) | Timings(queueMs=0, loadMs=0, firstTokenMs=46, cachedTokens=0, promptTokens=24, promptMs=45, promptPerSecond=533.33, predictedTokens=2, predictedMs=9, predictedPerSecond=222.22)
 INSTRUMENTATION_STATUS_CODE: 2
 INSTRUMENTATION_STATUS: stream=
-[ExecuServeClientTest] turn 2: Tokyo | Usage(promptTokens=46, completionTokens=3, cachedTokens=25) | Timings(queueMs=0, loadMs=0, firstTokenMs=28, cachedTokens=25, promptTokens=21, promptMs=28, promptPerSecond=750.0, predictedTokens=3, predictedMs=17, predictedPerSecond=176.47)
+[ExecuServeClientTest] turn 2: Tokyo | Usage(promptTokens=46, completionTokens=3, cachedTokens=25) | Timings(queueMs=1, loadMs=0, firstTokenMs=27, cachedTokens=25, promptTokens=21, promptMs=26, promptPerSecond=807.69, predictedTokens=3, predictedMs=17, predictedPerSecond=176.47)
 INSTRUMENTATION_STATUS_CODE: 2
 INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
 INSTRUMENTATION_STATUS: current=1
@@ -115,7 +115,7 @@ INSTRUMENTATION_STATUS: stream=
 INSTRUMENTATION_STATUS: test=cancellingWhileTheServerReadsALongPromptReturnsAtOnceAndFreesTheServer
 INSTRUMENTATION_STATUS_CODE: 1
 INSTRUMENTATION_STATUS: stream=
-[ExecuServeClientTest] cancel mid-prompt: lane before cancel 'prefilling', events [PromptProgress]; returned 1 ms after cancel; lane idle 117 ms later
+[ExecuServeClientTest] cancel mid-prompt: lane before cancel 'prefilling', events [PromptProgress]; returned 1 ms after cancel; lane idle 122 ms later
 INSTRUMENTATION_STATUS_CODE: 2
 INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
 INSTRUMENTATION_STATUS: current=7
@@ -132,7 +132,7 @@ INSTRUMENTATION_STATUS: stream=
 INSTRUMENTATION_STATUS: test=theSampleScreenAnswersThroughTheLibrary
 INSTRUMENTATION_STATUS_CODE: 1
 INSTRUMENTATION_STATUS: stream=
-[ExecuServeClientTest] sample screen: Paris  qwen3-0.6b-8da4w-2k · 2 tokens · 200.0 tok/s
+[ExecuServeClientTest] sample screen: Paris | qwen3-0.6b-8da4w-2k · 2 tokens · first token 44 ms · 200.0 tok/s
 INSTRUMENTATION_STATUS_CODE: 2
 INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
 INSTRUMENTATION_STATUS: current=8
@@ -149,7 +149,7 @@ INSTRUMENTATION_STATUS: stream=
 INSTRUMENTATION_STATUS: test=cancellingAStreamMidReplyClosesItAndFreesTheServer
 INSTRUMENTATION_STATUS_CODE: 1
 INSTRUMENTATION_STATUS: stream=
-[ExecuServeClientTest] cancel mid-reply: collection returned 1 ms after cancel; lane idle 7 ms later
+[ExecuServeClientTest] cancel mid-reply: collection returned 2 ms after cancel; lane idle 8 ms later
 INSTRUMENTATION_STATUS_CODE: 2
 INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.ExecuServeOnPhoneTest
 INSTRUMENTATION_STATUS: current=9
@@ -160,7 +160,7 @@ INSTRUMENTATION_STATUS: test=cancellingAStreamMidReplyClosesItAndFreesTheServer
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 6.157
+Time: 5.613
 
 OK (9 tests)
 

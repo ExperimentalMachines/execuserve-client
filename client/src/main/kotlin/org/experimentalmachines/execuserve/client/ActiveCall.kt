@@ -1,23 +1,22 @@
 package org.experimentalmachines.execuserve.client
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import java.io.IOException
+import java.util.concurrent.Executor
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * One HTTP exchange that another thread can cancel.
  *
  * A blocking read ignores coroutine cancellation and thread interrupts. What stops it is
  * cancelling the OkHttp [Call], which closes its socket from whichever thread asks; the blocked
- * read then fails, and [cancellable] turns that failure into the cancellation it was.
- * (HttpURLConnection was tried first: its disconnect() waits for the lock a blocked chunked
- * read holds, so a silent stream could not be cancelled until the read timed out.)
+ * read then fails. (HttpURLConnection was tried first: its disconnect() waits for the lock a
+ * blocked chunked read holds, so a silent stream could not be cancelled until the read timed out.)
  */
 internal class ActiveCall {
     private var call: Call? = null
@@ -43,31 +42,31 @@ internal class ActiveCall {
     }
 }
 
+/** Where the blocking work runs. Cancellation does not wait for a thread from it. */
+internal val blockingExecutor: Executor = Dispatchers.IO.asExecutor()
+
 /**
- * Runs [block] on [Dispatchers.IO] with an [ActiveCall] that is aborted the moment the calling
- * coroutine is cancelled, while [block] may still be blocked in a read. The watcher runs on
- * [Dispatchers.IO] too, so it does not wait for the caller's thread.
+ * Runs the blocking [block] on [blockingExecutor] and suspends until it finishes.
+ *
+ * Cancelling the caller aborts the exchange from the cancelling thread itself
+ * (`invokeOnCancellation` runs synchronously there), so it needs no free worker: even with every
+ * IO thread busy, the caller is released at once and the socket, if one is open yet, is closed.
+ * The block then fails on its own thread and its outcome is dropped.
  */
-internal suspend fun <T> cancellable(block: suspend (ActiveCall) -> T): T = coroutineScope {
+internal suspend fun <T> cancellable(block: (ActiveCall) -> T): T {
     val active = ActiveCall()
-    val watcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
-        try {
-            awaitCancellation()
-        } finally {
-            active.abort()
-        }
-    }
-    try {
-        withContext(Dispatchers.IO) {
-            try {
-                block(active)
-            } catch (failure: IOException) {
-                // The call was cancelled under the read because the caller cancelled.
-                if (active.isAborted) throw CancellationException("Cancelled.").apply { initCause(failure) }
-                throw failure
+    return suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { active.abort() }
+        blockingExecutor.execute {
+            if (active.isAborted) return@execute
+            val outcome = runCatching { block(active) }
+            val failure = outcome.exceptionOrNull()
+            when {
+                failure == null -> continuation.resume(outcome.getOrThrow())
+                // Failing because the caller cancelled: the continuation is already cancelled.
+                active.isAborted && (failure is IOException || failure is CancellationException) -> Unit
+                else -> continuation.resumeWithException(failure)
             }
         }
-    } finally {
-        watcher.cancel()
     }
 }

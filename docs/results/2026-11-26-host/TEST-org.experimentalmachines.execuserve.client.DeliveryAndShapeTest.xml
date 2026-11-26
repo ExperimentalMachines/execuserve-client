@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.experimentalmachines.execuserve.client.DeliveryAndShapeTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-26T15:43:58.584Z" hostname="Alphas-MacBook-Air.local" time="2.343">
+  <properties/>
+  <testcase name="a slow collector gets every event that came before a cut-off, then the protocol error" classname="org.experimentalmachines.execuserve.client.DeliveryAndShapeTest" time="0.584"/>
+  <testcase name="a slow collector gets every event that came before an error, then the error" classname="org.experimentalmachines.execuserve.client.DeliveryAndShapeTest" time="0.409"/>
+  <testcase name="cancelling returns at once even when every IO thread is busy, and the request is never sent" classname="org.experimentalmachines.execuserve.client.DeliveryAndShapeTest" time="0.948"/>
+  <testcase name="success and cancellation racing give one or the other, never another error" classname="org.experimentalmachines.execuserve.client.DeliveryAndShapeTest" time="0.384"/>
+  <testcase name="answers without their required fields are protocol errors, not empty successes" classname="org.experimentalmachines.execuserve.client.DeliveryAndShapeTest" time="0.013"/>
+  <testcase name="addresses accept any case of scheme and refuse impossible ports" classname="org.experimentalmachines.execuserve.client.DeliveryAndShapeTest" time="0.001"/>
+  <testcase name="a stream chunk without choices is a protocol error" classname="org.experimentalmachines.execuserve.client.DeliveryAndShapeTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

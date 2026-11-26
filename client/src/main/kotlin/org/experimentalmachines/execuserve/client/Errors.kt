@@ -14,8 +14,9 @@ import java.io.IOException
  * - `model_load_failed` (500): usually out of memory; a smaller model or window may load.
  *
  * An error that arrives after a stream began ([afterStreamStarted]) travels inside the stream:
- * its [httpStatus] is the stream's 200, it has no `Retry-After`, and the events before it have
- * already been delivered. Whether to retry a reply that was partly shown is the caller's call.
+ * its [httpStatus] is the stream's 200 and it has no `Retry-After`. The flow delivers every
+ * event that arrived before it, then throws it. Whether to retry a reply that was partly shown
+ * is the caller's call.
  */
 public class ExecuServeException(
     /** The HTTP status the error came with; 200 when it came inside a stream. */
@@ -37,7 +38,8 @@ public class ExecuServeException(
         get() = code in RETRYABLE_CODES || (!afterStreamStarted && httpStatus in RETRYABLE_STATUSES)
 
     private companion object {
-        val RETRYABLE_CODES = setOf("rate_limit_exceeded", "server_overloaded", "timeout", "cancelled")
+        // client_disconnected is ExecuServe's word for a client too slow to read the stream.
+        val RETRYABLE_CODES = setOf("rate_limit_exceeded", "server_overloaded", "timeout", "cancelled", "client_disconnected")
         val RETRYABLE_STATUSES = setOf(408, 429, 503, 504)
     }
 }

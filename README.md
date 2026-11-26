@@ -30,10 +30,11 @@ Not in this library:
 
 ## Setup
 
-The library is not on Maven yet. Include the `client` module, or build the AAR with
-`./gradlew :client:assembleRelease`. It brings `androidx.activity` and
-`kotlinx-coroutines-core` with it (both are in its API) and OkHttp 4.12 (internal; the
-version OpenAI's Java SDK uses). Android 12 (API 31) or later, as ExecuServe.
+The library is not on Maven yet. Include the `client` module as a Gradle project, and its
+dependencies come with it: `androidx.activity` and `kotlinx-coroutines-core` (both in its API),
+`kotlinx-serialization-json` and OkHttp 4.12 (internal; 4.12 is the version OpenAI's Java SDK
+uses). A bare AAR from `./gradlew :client:assembleRelease` carries no dependency metadata, so
+with one you add those four yourself. Android 12 (API 31) or later, as ExecuServe.
 
 **One manifest line is yours to add.** ExecuServe speaks plain HTTP on loopback, Android
 refuses cleartext for apps targeting API 28+, and a library cannot allow it for you:
@@ -44,7 +45,7 @@ refuses cleartext for apps targeting API 28+, and a library cannot allow it for 
 
 The file ships in the library and opens `127.0.0.1` and `localhost` only. If you already have
 a network security config, copy its `domain-config` into yours. Without it, every call fails
-with an `IOException` that says so.
+with an `IOException` that says so, except `isUp()`, which returns false.
 
 **A key.** The person creates one in ExecuServe (Hosting, Keys) and pastes it into your app.
 Every model, chat and status call needs one, loopback included, because any app with
@@ -91,24 +92,27 @@ suspend fun ask(client: ExecuServeClient) {
 }
 ```
 
-**Conversations.** ExecuServe keeps none: send the whole history each time. It keeps a cache
-per key, so a follow-up that extends this key's last exchange with the same model can skip
-re-reading it (`Usage.cachedTokens` says how many tokens it reused). Another key's request or
-an unload in between replaces that cache.
+**Conversations.** ExecuServe keeps none: send the whole history each time. Each loaded model
+keeps the cache of its last exchange, marked with the key that made it, so a follow-up from the
+same key that extends that exchange can skip re-reading it (`Usage.cachedTokens` says how many
+tokens it reused). Another key's request or an unload in between replaces that cache.
 
-**Reasoning.** Qwen3 and SmolLM3 do not think unless asked: ExecuServe's default is off. Pass
-`thinking = true`, and the thinking arrives as `ChatEvent.Reasoning`, before the answer.
+**Reasoning.** With `thinking` left null, Qwen3 and SmolLM3 follow ExecuServe's setting, which
+is off unless the person changed it. Pass `thinking = true` (or `false`) to decide per request;
+the thinking arrives as `ChatEvent.Reasoning`, before the answer.
 
-**Cancelling.** Cancel the coroutine (or stop collecting) and the connection closes at once,
-even in the middle of a read; ExecuServe then stops the model.
+**Cancelling.** Cancel the coroutine (or stop collecting) and the call returns at once and any
+open connection closes, even in the middle of a read and even with every IO thread busy;
+ExecuServe then stops the model. A stream that fails still hands the collector every event
+that arrived before the failure, then throws it.
 
 **What calls throw:**
 
 | Exception | When |
 |---|---|
-| `ExecuServeException` | ExecuServe answered with an error. Branch on `code`; `isRetryable` covers rate limits, an overloaded or hot server and its per-request deadline, `retryAfterSeconds` its `Retry-After`. An error inside a stream has `afterStreamStarted = true`, the stream's status 200 and no `Retry-After`. |
+| `ExecuServeException` | ExecuServe answered with an error. Branch on `code`; `isRetryable` covers rate limits, an overloaded or hot server, its per-request deadline and a client it dropped as too slow, `retryAfterSeconds` its `Retry-After`. An error inside a stream has `afterStreamStarted = true`, the stream's status 200 and no `Retry-After`. |
 | `ExecuServeUnreachableException` | Nothing listens at the address: ExecuServe is stopped or on another port. |
-| `ExecuServeProtocolException` | The answer was not ExecuServe's JSON, or a stream closed before its finish and usage (the server failed after the reply began). |
+| `ExecuServeProtocolException` | The answer was not ExecuServe's JSON or lacked a field it always sends, or a stream closed before its finish and usage (the server failed after the reply began). |
 | another `IOException` | A timeout, a reset, or the missing network security config. |
 | `CancellationException` | You cancelled. |
 
@@ -126,23 +130,28 @@ ExecuServe-only request fields go in as extra body properties, for example
 
 ## Tests
 
-- **Host:** `./gradlew :client:testDebugUnitTest`, 22 tests against canned answers on a local
-  port, real sockets and real time: requests and replies, streams, cancellation before
-  headers, during a silent stream and during a stream of keep-alives (and that the server sees
-  the client go), streams cut off or ended without usage, retry classification, malformed
-  bodies, encoded model ids, address validation.
+- **Host:** `./gradlew :client:testDebugUnitTest`, 29 tests against canned answers on a local
+  port, with real sockets and real time. Requests and replies; streams; cancelling before
+  headers, during a silent stream and during a stream of keep-alives (each cancelled once the
+  server signals it reached that state; the keep-alive case also checks the server sees the
+  client go); cancelling with every IO thread busy (the request is then never sent); 200
+  races between completion and cancellation; a slow collector still getting every event before
+  an error or a cut-off; streams cut off or ended without usage; answers missing required
+  fields; retry classification; encoded model ids; address validation.
 - **Public API:** `./gradlew :consumer-check:compileDebugKotlin` compiles a module that depends
-  on `:client` alone and uses its API as an app does, so a type leaking from an internal
-  dependency breaks the build.
+  on `:client` alone and uses its API as an app does; with `androidx.activity` made
+  `implementation` it stops compiling, which is the point.
 - **On a phone:** `scripts/test-on-phone.sh --model Model.pte [--serial S] [--execuserve app.apk]`
   pushes a reasoning chat model (Qwen3 or SmolLM3), starts ExecuServe with a key, then runs the
   sample app's instrumented tests from the sample's own process, as any app would call it:
   discovery, model detail by id and alias, unload and load, a greedy answer and a cached second
   turn, a stream in order (progress, thinking, answer, finish, usage), cancelling mid-reply and
-  while a long prompt is read, refusals by code, OpenAI's Java SDK, the sample screen, and the
-  start confirmation tapped through. It exits non-zero unless every test ran and passed, and
-  keeps each run's full output. It drives everything over adb and the phone's own `nc`, so a
-  phone in a device cloud behind a tunnel works (`ANDROID_ADB_SERVER_PORT` set to the tunnel's port).
+  while ExecuServe reports it is reading a long prompt, refusals by code, OpenAI's Java SDK, the
+  sample screen, and the start confirmation tapped through. It passes a run only when adb, the
+  runner's final result, its summary and every test's own status all say passed, and keeps
+  each run's full output. It drives everything over adb and the phone's own `nc`, so a phone in
+  a device cloud behind a tunnel works (`ANDROID_ADB_SERVER_PORT` set to the tunnel's port).
+  The tests assume the default port and one model family's answers; see the results' limits.
 
 Results: [26 November 2026](docs/results/2026-11-26-sm8750.md), a Snapdragon 8 Elite phone
 (Android 16) and an Android 12 emulator, with raw logs.

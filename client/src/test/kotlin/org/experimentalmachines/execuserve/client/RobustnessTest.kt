@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Before
@@ -35,6 +36,9 @@ class RobustnessTest {
 
     /** Counted down when a stalled handler finds its client gone (a write fails). */
     private val clientGone = CountDownLatch(1)
+
+    /** Counted down when a handler has reached the state a cancellation test is about. */
+    private val reached = CountDownLatch(1)
 
     @Before
     fun start() {
@@ -69,6 +73,7 @@ class RobustnessTest {
             repeat(STALL_MS.toInt() / BEAT_MS.toInt()) {
                 out.write(": keep-alive\n\n".toByteArray())
                 out.flush()
+                reached.countDown()
                 Thread.sleep(BEAT_MS)
             }
         } catch (_: IOException) {
@@ -78,19 +83,33 @@ class RobustnessTest {
         }
     }
 
+    /**
+     * Starts [work], waits until the server says it reached the state under test (not a fixed
+     * delay), cancels, and requires the caller back within [PROMPT_MS]. A hang fails the test
+     * after [HANG_MS] instead of hanging the build.
+     */
     private fun cancelsPromptly(label: String, work: suspend () -> Unit) = runBlocking {
-        val job = launch(Dispatchers.Default, start = CoroutineStart.DEFAULT) { work() }
-        delay(SETTLE_MS)
-        assertThat(job.isActive).isTrue()
-        val cancelledAt = System.nanoTime()
-        job.cancelAndJoin()
-        val tookMs = (System.nanoTime() - cancelledAt) / NANOS_PER_MS
-        assertWithMessage("$label: ms from cancel to return").that(tookMs).isLessThan(PROMPT_MS)
+        withTimeout(HANG_MS) {
+            val job = launch(Dispatchers.Default, start = CoroutineStart.DEFAULT) { work() }
+            assertWithMessage("$label: the server reached the state under test").that(awaitOff(reached)).isTrue()
+            delay(SETTLE_MS)
+            assertThat(job.isActive).isTrue()
+            val cancelledAt = System.nanoTime()
+            job.cancelAndJoin()
+            val tookMs = (System.nanoTime() - cancelledAt) / NANOS_PER_MS
+            assertWithMessage("$label: ms from cancel to return").that(tookMs).isLessThan(PROMPT_MS)
+        }
     }
+
+    private suspend fun awaitOff(latch: CountDownLatch): Boolean =
+        kotlinx.coroutines.withContext(Dispatchers.IO) { latch.await(HANG_MS, TimeUnit.MILLISECONDS) }
 
     @Test
     fun `cancelling while the server has not sent headers returns at once`() {
-        handler = { Thread.sleep(STALL_MS) }
+        handler = {
+            reached.countDown()
+            Thread.sleep(STALL_MS)
+        }
         cancelsPromptly("before headers") { client().models() }
     }
 
@@ -100,6 +119,7 @@ class RobustnessTest {
             exchange.responseHeaders.add("Content-Type", "text/event-stream")
             exchange.sendResponseHeaders(200, 0)
             exchange.responseBody.flush()
+            reached.countDown()
             try {
                 Thread.sleep(STALL_MS)
             } catch (_: InterruptedException) {
@@ -239,5 +259,6 @@ class RobustnessTest {
         const val SETTLE_MS = 400L
         const val PROMPT_MS = 1_000L
         const val NANOS_PER_MS = 1_000_000L
+        const val HANG_MS = 15_000L
     }
 }

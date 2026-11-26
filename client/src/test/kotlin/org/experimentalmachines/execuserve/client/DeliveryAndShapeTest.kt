@@ -1,0 +1,208 @@
+package org.experimentalmachines.execuserve.client
+
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertThrows
+import org.junit.Before
+import org.junit.Test
+import java.net.InetSocketAddress
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.random.Random
+
+/**
+ * A slow collector still gets every event before a failure; answers of the wrong shape are
+ * protocol errors, not empty successes; cancellation needs no free IO thread; and success and
+ * cancellation racing never produce anything but one or the other.
+ */
+class DeliveryAndShapeTest {
+    private lateinit var server: HttpServer
+    private val pool = Executors.newCachedThreadPool()
+    private val requestsSeen = AtomicInteger()
+    private var handler: (HttpExchange) -> Unit = {}
+
+    @Before
+    fun start() {
+        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.executor = pool
+        server.createContext("/") { exchange ->
+            requestsSeen.incrementAndGet()
+            exchange.requestBody.readBytes()
+            handler(exchange)
+        }
+        server.start()
+    }
+
+    @After
+    fun stop() {
+        server.stop(0)
+        pool.shutdownNow()
+    }
+
+    private fun client() = ExecuServeClient("http://127.0.0.1:${server.address.port}", "k")
+    private val request = ChatRequest("m", listOf(ChatMessage.user("hi")))
+
+    private fun json(status: Int, body: String): (HttpExchange) -> Unit = { exchange ->
+        val bytes = body.toByteArray()
+        exchange.responseHeaders.add("Content-Type", "application/json")
+        exchange.sendResponseHeaders(status, bytes.size.toLong())
+        exchange.responseBody.use { it.write(bytes) }
+    }
+
+    private fun stream(lines: List<String>): (HttpExchange) -> Unit = { exchange ->
+        exchange.responseHeaders.add("Content-Type", "text/event-stream; charset=utf-8")
+        exchange.sendResponseHeaders(200, 0)
+        exchange.responseBody.bufferedWriter().use { out -> lines.forEach { out.write(it + "\n\n") } }
+    }
+
+    private fun content(i: Int) = """data: {"choices":[{"index":0,"delta":{"content":"t$i "},"finish_reason":null}]}"""
+
+    // ---- delivery ------------------------------------------------------------------------
+
+    @Test
+    fun `a slow collector gets every event that came before an error, then the error`() = runBlocking {
+        handler = stream(
+            (1..EVENTS).map(::content) +
+                """data: {"error":{"message":"hot","type":"server_error","param":null,"code":"server_overloaded"}}""",
+        )
+        val seen = mutableListOf<ChatEvent>()
+        val failure = runCatching {
+            client().chatStream(request).collect {
+                delay(SLOW_MS)
+                seen += it
+            }
+        }.exceptionOrNull()
+        assertThat(seen).containsExactlyElementsIn((1..EVENTS).map { ChatEvent.Content("t$it ") }).inOrder()
+        assertThat((failure as ExecuServeException).code).isEqualTo("server_overloaded")
+    }
+
+    @Test
+    fun `a slow collector gets every event that came before a cut-off, then the protocol error`() = runBlocking {
+        handler = stream((1..EVENTS).map(::content))
+        val seen = mutableListOf<ChatEvent>()
+        val failure = runCatching {
+            client().chatStream(request).collect {
+                delay(SLOW_MS)
+                seen += it
+            }
+        }.exceptionOrNull()
+        assertThat(seen).hasSize(EVENTS)
+        assertThat(failure).isInstanceOf(ExecuServeProtocolException::class.java)
+    }
+
+    // ---- shapes ----------------------------------------------------------------------------
+
+    @Test
+    fun `answers without their required fields are protocol errors, not empty successes`() = runBlocking {
+        val cases: List<Pair<String, suspend () -> Unit>> = listOf(
+            "{}" to { client().models() },
+            """{"data":{}}""" to { client().models() },
+            "{}" to { client().chat(request).let { } },
+            """{"choices":[]}""" to { client().chat(request).let { } },
+            """{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}""" to { client().chat(request).let { } },
+            "{}" to { client().status().let { } },
+            """{"lane":"idle","admission":"open"}""" to { client().status().let { } },
+            "{}" to { client().model("m").let { } },
+        )
+        for ((body, call) in cases) {
+            handler = json(200, body)
+            val failure = runCatching { call() }.exceptionOrNull()
+            assertWithMessage("for $body").that(failure).isInstanceOf(ExecuServeProtocolException::class.java)
+        }
+    }
+
+    @Test
+    fun `a stream chunk without choices is a protocol error`() = runBlocking {
+        handler = stream(listOf("data: {}", "data: [DONE]"))
+        val failure = runCatching { client().chatStream(request).collect { } }.exceptionOrNull()
+        assertThat(failure).isInstanceOf(ExecuServeProtocolException::class.java)
+    }
+
+    // ---- cancellation without a free thread ------------------------------------------------
+
+    @Test
+    fun `cancelling returns at once even when every IO thread is busy, and the request is never sent`() = runBlocking {
+        handler = json(200, """{"object":"list","data":[]}""")
+        val release = CountDownLatch(1)
+        val blockers = List(SATURATE) {
+            launch(Dispatchers.IO) {
+                @Suppress("BlockingMethodInNonBlockingContext")
+                release.await()
+            }
+        }
+        try {
+            withTimeout(HANG_MS) {
+                delay(SETTLE_MS)
+                val call = launch(Dispatchers.Default) { client().models() }
+                delay(SETTLE_MS)
+                assertThat(call.isActive).isTrue()
+                val cancelledAt = System.nanoTime()
+                call.cancelAndJoin()
+                val tookMs = (System.nanoTime() - cancelledAt) / NANOS_PER_MS
+                assertWithMessage("ms from cancel to return, IO saturated").that(tookMs).isLessThan(PROMPT_MS)
+            }
+        } finally {
+            release.countDown()
+            blockers.forEach { it.join() }
+        }
+        // Once a thread is free, the queued exchange sees it was cancelled and sends nothing.
+        delay(SETTLE_MS)
+        assertThat(requestsSeen.get()).isEqualTo(0)
+    }
+
+    @Test
+    fun `success and cancellation racing give one or the other, never another error`() = runBlocking {
+        handler = json(
+            200,
+            """{"id":"c","model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],
+            "usage":{"prompt_tokens":1,"completion_tokens":1,"prompt_tokens_details":{"cached_tokens":0}}}""",
+        )
+        val client = client()
+        var completed = 0
+        var cancelled = 0
+        withTimeout(HANG_MS) {
+            repeat(RACES) {
+                val call = async(Dispatchers.Default) { client.chat(request) }
+                delay(Random.nextLong(0, RACE_WINDOW_MS))
+                call.cancel()
+                val outcome = runCatching { call.await() }
+                when (val failure = outcome.exceptionOrNull()) {
+                    null -> completed++
+                    is CancellationException -> cancelled++
+                    else -> throw AssertionError("race $it ended in $failure", failure)
+                }
+            }
+        }
+        assertThat(completed + cancelled).isEqualTo(RACES)
+    }
+
+    @Test
+    fun `addresses accept any case of scheme and refuse impossible ports`() {
+        assertThat(ExecuServeClient("HTTP://127.0.0.1:8080", "k").serverUrl).isEqualTo("http://127.0.0.1:8080")
+        assertThrows(IllegalArgumentException::class.java) { ExecuServeClient("http://127.0.0.1:70000", "k") }
+    }
+
+    private companion object {
+        const val EVENTS = 12
+        const val SLOW_MS = 30L
+        const val SATURATE = 200
+        const val SETTLE_MS = 300L
+        const val PROMPT_MS = 1_000L
+        const val HANG_MS = 30_000L
+        const val NANOS_PER_MS = 1_000_000L
+        const val RACES = 200
+        const val RACE_WINDOW_MS = 4L
+    }
+}

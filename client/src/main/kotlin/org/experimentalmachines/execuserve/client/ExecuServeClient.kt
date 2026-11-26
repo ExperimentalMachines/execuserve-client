@@ -1,7 +1,9 @@
 package org.experimentalmachines.execuserve.client
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -91,7 +93,8 @@ public class ExecuServeClient(
 
     /** The installed models. */
     public suspend fun models(): List<ModelInfo> = cancellable { call ->
-        protocol("model list") { readJson(connect(call, "GET", "/v1/models")).array("data").map { modelInfo(it.jsonObject) } }
+        val list = readJson(connect(call, "GET", "/v1/models"))
+        protocol("model list") { list.required<JsonArray>("data").map { modelInfo(it.jsonObject) } }
     }
 
     /** One installed model, by id or alias. */
@@ -126,31 +129,51 @@ public class ExecuServeClient(
      * server's end marker; a stream that closes before both throws
      * [ExecuServeProtocolException]. Cancelling the collector closes the connection at once.
      */
-    public fun chatStream(request: ChatRequest): Flow<ChatEvent> = channelFlow {
+    public fun chatStream(request: ChatRequest): Flow<ChatEvent> = channelFlow<StreamItem> {
         cancellable { call ->
-            connect(call, "POST", "/v1/chat/completions", body = chatBody(request, stream = true)).use { response ->
-                val type = response.header("Content-Type").orEmpty()
-                if (!type.startsWith(EVENT_STREAM)) {
-                    throw ExecuServeProtocolException("Expected a server-sent event stream, got '$type'.")
-                }
-                val end = StreamEnd()
-                BufferedReader(response.body!!.charStream()).use { reader ->
-                    while (true) {
-                        val data = ServerSentEvents.next(reader)
-                            ?: throw ExecuServeProtocolException(
-                                "The stream closed before it finished${end.describe()}: the server may have failed after the reply began.",
-                            )
-                        if (data == ServerSentEvents.DONE) break
-                        val chunk = protocol("stream event") { json.parseToJsonElement(data).jsonObject }
-                        for (event in chunkEvents(chunk)) {
-                            end.see(event)
-                            send(event)
-                        }
+            // The failure travels through the channel behind the events before it, so a slow
+            // collector still gets every event that arrived before the stream failed.
+            val failure = runCatching { readStream(call, request) { event -> trySendBlocking(StreamItem.Event(event)).isSuccess } }
+                .exceptionOrNull()
+            if (failure != null && !call.isAborted) trySendBlocking(StreamItem.Failed(failure))
+        }
+    }.map { item ->
+        when (item) {
+            is StreamItem.Event -> item.event
+            is StreamItem.Failed -> throw item.failure
+        }
+    }
+
+    /** Reads one chat stream, handing each event to [deliver]; stops early when it returns false. */
+    private fun readStream(call: ActiveCall, request: ChatRequest, deliver: (ChatEvent) -> Boolean) {
+        connect(call, "POST", "/v1/chat/completions", body = chatBody(request, stream = true)).use { response ->
+            val type = response.header("Content-Type").orEmpty()
+            if (!type.lowercase().startsWith(EVENT_STREAM)) {
+                throw ExecuServeProtocolException("Expected a server-sent event stream, got '$type'.")
+            }
+            val end = StreamEnd()
+            BufferedReader(response.body!!.charStream()).use { reader ->
+                while (true) {
+                    val data = ServerSentEvents.next(reader)
+                        ?: throw ExecuServeProtocolException(
+                            "The stream closed before it finished${end.describe()}: the server may have failed after the reply began.",
+                        )
+                    if (data == ServerSentEvents.DONE) break
+                    val chunk = protocol("stream event") { json.parseToJsonElement(data).jsonObject }
+                    for (event in chunkEvents(chunk)) {
+                        end.see(event)
+                        if (!deliver(event)) return
                     }
                 }
-                if (!end.complete) throw ExecuServeProtocolException("The stream ended without its finish and usage${end.describe()}.")
             }
+            if (!end.complete) throw ExecuServeProtocolException("The stream ended without its finish and usage${end.describe()}.")
         }
+    }
+
+    /** What the stream's channel carries: events, then possibly the failure that ended it. */
+    private sealed interface StreamItem {
+        class Event(val event: ChatEvent) : StreamItem
+        class Failed(val failure: Throwable) : StreamItem
     }
 
     // ------------------------------------------------------------------------------------
@@ -174,7 +197,8 @@ public class ExecuServeClient(
             if (call.isAborted) throw failure
             throw ExecuServeUnreachableException(url, failure)
         } catch (failure: UnknownServiceException) {
-            // OkHttp's refusal under Android's network security policy.
+            // OkHttp's refusal under Android's network security policy; anything else as it is.
+            if (failure.message?.contains("CLEARTEXT", ignoreCase = true) != true) throw failure
             throw IOException(
                 "Plain HTTP to ${request.url.host} is blocked by this app's network security config. Point " +
                     "android:networkSecurityConfig at @xml/execuserve_network_security_config (see the README).",
@@ -226,6 +250,7 @@ public class ExecuServeClient(
         private const val HTTP_ERROR = 400
         private const val MAX_ERROR_CHARS = 500
         private const val EVENT_STREAM = "text/event-stream"
+        private const val MAX_PORT = 65_535
         private val json = Json { ignoreUnknownKeys = true }
         private val JSON = "application/json".toMediaType()
         private val shared = OkHttpClient()
@@ -237,7 +262,9 @@ public class ExecuServeClient(
             } catch (failure: URISyntaxException) {
                 throw IllegalArgumentException("Not a URL: '$serverUrl'", failure)
             }
-            require(uri.scheme == "http" || uri.scheme == "https") { "ExecuServe is reached over http or https, not '${uri.scheme}': '$serverUrl'" }
+            val scheme = uri.scheme?.lowercase()
+            require(scheme == "http" || scheme == "https") { "ExecuServe is reached over http or https, not '${uri.scheme}': '$serverUrl'" }
+            require(uri.port == -1 || uri.port in 1..MAX_PORT) { "Not a port: ${uri.port} in '$serverUrl'" }
             require(!uri.host.isNullOrEmpty()) { "The address has no host: '$serverUrl'" }
             require(uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null) {
                 "The address must not carry a user, query or fragment: '$serverUrl'"
@@ -246,7 +273,7 @@ public class ExecuServeClient(
             require(path.isEmpty() || path == "/v1") {
                 "The address must be the server's root (optionally with /v1); per-model addresses are not supported: '$serverUrl'"
             }
-            return URI(uri.scheme, null, uri.host, uri.port, null, null, null).toString()
+            return URI(scheme, null, uri.host, uri.port, null, null, null).toString()
         }
 
         /** One path segment: `/` and spaces encoded too, so an id never becomes two segments. */
@@ -285,15 +312,16 @@ public class ExecuServeClient(
         }
 
         fun chatResult(body: JsonObject, ignored: List<String>): ChatResult = protocol("chat completion") {
-            val choice = body.array("choices").firstOrNull()?.jsonObject
-            val message = choice?.obj("message")
+            val choice = body.required<JsonArray>("choices").firstOrNull()?.jsonObject ?: error("no choice")
+            val message = choice.required<JsonObject>("message")
             ChatResult(
                 id = body.string("id").orEmpty(),
                 model = body.string("model").orEmpty(),
-                content = message?.string("content").orEmpty(),
-                reasoning = message?.string("reasoning_content"),
-                finishReason = choice?.string("finish_reason"),
-                usage = usage(body.obj("usage")),
+                // null beside tool calls, which this client does not ask for.
+                content = message.string("content").orEmpty(),
+                reasoning = message.string("reasoning_content"),
+                finishReason = choice.string("finish_reason") ?: error("no finish_reason"),
+                usage = usage(body.required<JsonObject>("usage")),
                 timings = body.obj("timings")?.let(::timings),
                 ignoredParameters = ignored,
             )
@@ -304,6 +332,8 @@ public class ExecuServeClient(
             chunk.obj("error")?.let { throw apiError(it, status = 200, retryAfter = null, afterStreamStarted = true) }
             val events = mutableListOf<ChatEvent>()
             protocol("stream event") {
+                // Every chat.completion.chunk has choices, empty in the progress and usage chunks.
+                chunk.required<JsonArray>("choices")
                 chunk.obj("prompt_progress")?.let { progress ->
                     events += ChatEvent.PromptProgress(
                         processedChars = progress.int("processed") ?: 0,
@@ -336,7 +366,7 @@ public class ExecuServeClient(
 
         fun modelInfo(model: JsonObject): ModelInfo = protocol("model") {
             ModelInfo(
-                id = model.string("id") ?: throw IllegalStateException("a model without an id"),
+                id = model.string("id") ?: error("a model without an id"),
                 contextLength = model.int("context_length"),
                 loaded = model.bool("loaded") ?: false,
                 family = model.string("family"),
@@ -351,12 +381,12 @@ public class ExecuServeClient(
         fun serverStatus(status: JsonObject): ServerStatus = protocol("status") {
             ServerStatus(
                 version = status.string("version").orEmpty(),
-                lane = status.string("lane").orEmpty(),
-                admission = status.string("admission").orEmpty(),
+                lane = status.string("lane") ?: error("no lane"),
+                admission = status.string("admission") ?: error("no admission"),
                 queued = status.int("queued") ?: 0,
-                resident = status.array("resident").map { element ->
+                resident = status.required<JsonArray>("resident").map { element ->
                     val model = element.jsonObject
-                    ResidentModel(model.string("id").orEmpty(), model.int("context_length") ?: 0)
+                    ResidentModel(model.string("id") ?: error("a resident model without an id"), model.int("context_length") ?: 0)
                 },
                 broken = status.obj("broken")?.mapValues { (_, reason) -> (reason as? JsonPrimitive)?.content.orEmpty() }.orEmpty(),
                 rawJson = status.toString(),
@@ -390,5 +420,9 @@ public class ExecuServeClient(
         private fun JsonObject.bool(name: String): Boolean? = (field(name) as? JsonPrimitive)?.booleanOrNull
         private fun JsonObject.obj(name: String): JsonObject? = field(name) as? JsonObject
         private fun JsonObject.array(name: String): JsonArray = (field(name) as? JsonArray) ?: JsonArray(emptyList())
+
+        /** A field the answer cannot be read without; absent or of another kind is a protocol error. */
+        private inline fun <reified T : JsonElement> JsonObject.required(name: String): T =
+            field(name) as? T ?: error("'$name' is missing or not a ${T::class.simpleName}")
     }
 }

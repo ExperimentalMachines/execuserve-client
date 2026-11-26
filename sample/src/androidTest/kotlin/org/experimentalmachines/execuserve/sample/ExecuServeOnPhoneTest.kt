@@ -55,7 +55,8 @@ class ExecuServeOnPhoneTest {
 
     private fun report(name: String, value: Any) {
         Log.i(TAG, "$name: $value")
-        InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply { putString("stream", "\n[$TAG] $name: $value") })
+        // Not 0: the test script counts status 0 as "a test passed".
+        InstrumentationRegistry.getInstrumentation().sendStatus(REPORT_STATUS, Bundle().apply { putString("stream", "\n[$TAG] $name: $value") })
     }
 
     private suspend fun ourModel(): ModelInfo = client.models().single { it.id == model || model in it.aliases }
@@ -185,8 +186,14 @@ class ExecuServeOnPhoneTest {
             client.chatStream(ChatRequest(model, listOf(ChatMessage.user(words)), maxTokens = 64, thinking = false, reportProgress = true))
                 .collect { seen += it }
         }
-        delay(PREFILL_CANCEL_MS)
-        val reading = client.status()
+        // Cancel once ExecuServe says it is reading the prompt, not after a guessed delay.
+        val from = SystemClock.elapsedRealtime()
+        var reading = client.status()
+        while (reading.lane != "prefilling" && seen.none { it is ChatEvent.Content } && SystemClock.elapsedRealtime() - from < PREFILL_WAIT_MS) {
+            delay(POLL_MS)
+            reading = client.status()
+        }
+        delay(PREFILL_SETTLE_MS)
         val cancelledAt = SystemClock.elapsedRealtime()
         job.cancelAndJoin()
         val returnedMs = SystemClock.elapsedRealtime() - cancelledAt
@@ -196,9 +203,10 @@ class ExecuServeOnPhoneTest {
             "lane before cancel '${reading.lane}', events ${seen.map { it::class.simpleName }.distinct()}; " +
                 "returned ${returnedMs} ms after cancel; lane $lane ${idleMs} ms later",
         )
-        // The prompt was still being read: no answer had started.
+        // The prompt was being read when the test cancelled, and no answer had started.
         assertThat(reading.lane).isEqualTo("prefilling")
         assertThat(seen.none { it is ChatEvent.Content }).isTrue()
+        assertThat(job.isCancelled).isTrue()
         assertThat(returnedMs).isLessThan(RETURN_WITHIN_MS)
         assertThat(lane).isEqualTo("idle")
         // And the server answers the next request normally.
@@ -286,7 +294,9 @@ class ExecuServeOnPhoneTest {
         const val CANCEL_AFTER = 5
         const val RETURN_WITHIN_MS = 1_000L
         const val IDLE_WITHIN_MS = 5_000L
-        const val PREFILL_CANCEL_MS = 600L
+        const val PREFILL_WAIT_MS = 10_000L
+        const val PREFILL_SETTLE_MS = 100L
+        const val REPORT_STATUS = 2
         const val POLL_MS = 50L
         const val UI_WAIT_MS = 10_000L
         const val DEFAULT_WINDOW = 2048

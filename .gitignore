@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+# The test model is exported locally and never committed.
+/test-model/
+*.pte
+tokenizer.json

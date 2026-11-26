@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- A socket to 127.0.0.1 is still a socket: Android requires INTERNET for it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
+        Package visibility (Android 11+): without these an app cannot see whether ExecuServe
+        is installed, and isInstalled() would always say no. The intent lets the start link
+        resolve; the packages cover the release and the debug build.
+    -->
+    <queries>
+        <package android:name="org.experimentalmachines.execuserve" />
+        <package android:name="org.experimentalmachines.execuserve.debug" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="execuserve" android:host="start" />
+        </intent>
+    </queries>
+</manifest>

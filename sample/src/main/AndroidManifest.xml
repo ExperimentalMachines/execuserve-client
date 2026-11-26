@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        The one line an app must add itself: ExecuServe speaks plain HTTP on 127.0.0.1, and
+        a library cannot allow cleartext for the app. The config ships in :client.
+    -->
+    <application
+        android:label="ExecuServe client sample"
+        android:networkSecurityConfig="@xml/execuserve_network_security_config"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

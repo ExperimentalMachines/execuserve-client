@@ -1,0 +1,16 @@
+soc QTI SM8750
+model Sun for arm64
+android 16 sdk 36
+fingerprint qti/sun/sun:16/BQ2A.260305.002-BP2A.250705.008/eng.lnxbui:userdebug/test-keys
+MemTotal:       15519768 kB
+    versionCode=77 minSdk=31 targetSdk=36
+    versionName=0.1.2
+--- before
+time_utc 2026-11-26T16:55:02Z
+Thermal Status: 0
+  AC powered: true
+  level: 100
+  temperature: 380
+  Capacity level: -1
+/sys/devices/system/cpu/cpufreq/policy0 cpus=0,1,2,3,4,5 max=3532800 allowed_max=3532800 gov=walt
+/sys/devices/system/cpu/cpufreq/policy6 cpus=6,7 max=4320000 allowed_max=4320000 gov=walt

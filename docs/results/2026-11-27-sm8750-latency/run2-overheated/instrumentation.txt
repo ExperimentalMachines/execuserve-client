@@ -1,0 +1,191 @@
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.LatencyBenchmark
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+org.experimentalmachines.execuserve.sample.LatencyBenchmark:
+INSTRUMENTATION_STATUS: test=measure
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692501,"run":0,"client_total_ms":11}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692517,"run":1,"client_total_ms":13}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692526,"run":2,"client_total_ms":9}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692534,"run":3,"client_total_ms":7}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692541,"run":4,"client_total_ms":7}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692548,"run":5,"client_total_ms":6}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692555,"run":6,"client_total_ms":6}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692561,"run":7,"client_total_ms":6}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692567,"run":8,"client_total_ms":5}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692573,"run":9,"client_total_ms":5}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692580,"run":10,"client_total_ms":6}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692586,"run":11,"client_total_ms":5}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692591,"run":12,"client_total_ms":5}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692596,"run":13,"client_total_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692601,"run":14,"client_total_ms":5}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692607,"run":15,"client_total_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692612,"run":16,"client_total_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692617,"run":17,"client_total_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692622,"run":18,"client_total_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"status_round_trip","thermal_status":0,"elapsed_ms":4692627,"run":19,"client_total_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"load","thermal_status":0,"elapsed_ms":4693230,"run":0,"client_total_ms":578}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"load","thermal_status":0,"elapsed_ms":4693817,"run":1,"client_total_ms":558}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"load","thermal_status":0,"elapsed_ms":4694409,"run":2,"client_total_ms":563}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4699921,"size_words":0,"run":0,"prompt_tokens":32,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":39,"client_total_ms":2767,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":35,"server_prompt_ms":35,"server_prompt_tokens":32,"prefill_tokens_per_s":914.28,"server_decode_ms":2729,"decode_tokens_per_s":93.8,"client_overhead_ms":3}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4702690,"size_words":0,"run":1,"prompt_tokens":32,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":39,"client_total_ms":2768,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":35,"server_prompt_ms":35,"server_prompt_tokens":32,"prefill_tokens_per_s":914.28,"server_decode_ms":2729,"decode_tokens_per_s":93.8,"client_overhead_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4705480,"size_words":0,"run":2,"prompt_tokens":32,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":38,"client_total_ms":2789,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":35,"server_prompt_ms":35,"server_prompt_tokens":32,"prefill_tokens_per_s":914.28,"server_decode_ms":2751,"decode_tokens_per_s":93.05,"client_overhead_ms":3}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4708285,"size_words":0,"run":3,"prompt_tokens":32,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":40,"client_total_ms":2804,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":35,"server_prompt_ms":35,"server_prompt_tokens":32,"prefill_tokens_per_s":914.28,"server_decode_ms":2765,"decode_tokens_per_s":92.58,"client_overhead_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4711111,"size_words":0,"run":4,"prompt_tokens":32,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":40,"client_total_ms":2825,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":37,"server_prompt_ms":37,"server_prompt_tokens":32,"prefill_tokens_per_s":864.86,"server_decode_ms":2785,"decode_tokens_per_s":91.92,"client_overhead_ms":3}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4722394,"size_words":450,"run":0,"prompt_tokens":511,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":660,"client_total_ms":5663,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":656,"server_prompt_ms":656,"server_prompt_tokens":511,"prefill_tokens_per_s":778.96,"server_decode_ms":5003,"decode_tokens_per_s":51.16,"client_overhead_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4728076,"size_words":450,"run":1,"prompt_tokens":491,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":667,"client_total_ms":5680,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":662,"server_prompt_ms":661,"server_prompt_tokens":491,"prefill_tokens_per_s":742.81,"server_decode_ms":5014,"decode_tokens_per_s":51.05,"client_overhead_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4733773,"size_words":450,"run":2,"prompt_tokens":504,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":681,"client_total_ms":5694,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":677,"server_prompt_ms":676,"server_prompt_tokens":504,"prefill_tokens_per_s":745.56,"server_decode_ms":5013,"decode_tokens_per_s":51.06,"client_overhead_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4739452,"size_words":450,"run":3,"prompt_tokens":503,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":676,"client_total_ms":5677,"server_queue_ms":1,"server_load_ms":0,"server_first_token_ms":671,"server_prompt_ms":670,"server_prompt_tokens":503,"prefill_tokens_per_s":750.74,"server_decode_ms":5003,"decode_tokens_per_s":51.16,"client_overhead_ms":3}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4745154,"size_words":450,"run":4,"prompt_tokens":493,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":683,"client_total_ms":5700,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":678,"server_prompt_ms":678,"server_prompt_tokens":493,"prefill_tokens_per_s":727.13,"server_decode_ms":5017,"decode_tokens_per_s":51.02,"client_overhead_ms":5}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":0,"elapsed_ms":4769632,"size_words":1300,"run":0,"prompt_tokens":1436,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":2604,"client_total_ms":12298,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":2600,"server_prompt_ms":2599,"server_prompt_tokens":1436,"prefill_tokens_per_s":552.52,"server_decode_ms":9693,"decode_tokens_per_s":26.41,"client_overhead_ms":5}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":1,"elapsed_ms":4781962,"size_words":1300,"run":1,"prompt_tokens":1430,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":2626,"client_total_ms":12326,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":2621,"server_prompt_ms":2621,"server_prompt_tokens":1430,"prefill_tokens_per_s":545.59,"server_decode_ms":9700,"decode_tokens_per_s":26.39,"client_overhead_ms":5}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":2,"elapsed_ms":4794322,"size_words":1300,"run":2,"prompt_tokens":1383,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":2600,"client_total_ms":12356,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":2595,"server_prompt_ms":2592,"server_prompt_tokens":1383,"prefill_tokens_per_s":533.56,"server_decode_ms":9757,"decode_tokens_per_s":26.23,"client_overhead_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":2,"elapsed_ms":4806675,"size_words":1300,"run":3,"prompt_tokens":1405,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":2626,"client_total_ms":12348,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":2621,"server_prompt_ms":2620,"server_prompt_tokens":1405,"prefill_tokens_per_s":536.25,"server_decode_ms":9722,"decode_tokens_per_s":26.33,"client_overhead_ms":5}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: stream=
+[bench] {"kind":"fresh","thermal_status":3,"elapsed_ms":4819077,"size_words":1300,"run":4,"prompt_tokens":1369,"cached_tokens":0,"completion_tokens":256,"finish":"length","client_first_token_ms":2636,"client_total_ms":12397,"server_queue_ms":0,"server_load_ms":0,"server_first_token_ms":2632,"server_prompt_ms":2632,"server_prompt_tokens":1369,"prefill_tokens_per_s":520.13,"server_decode_ms":9761,"decode_tokens_per_s":26.22,"client_overhead_ms":4}
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: class=org.experimentalmachines.execuserve.sample.LatencyBenchmark
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=org.experimentalmachines.execuserve.client.ExecuServeException: The phone is too hot to take more work (thermal severe).
+	at org.experimentalmachines.execuserve.client.ExecuServeClient$Companion.apiError(ExecuServeClient.kt:361)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.errorOf(ExecuServeClient.kt:223)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.connect(ExecuServeClient.kt:208)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.connect$default(ExecuServeClient.kt:184)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.readStream(ExecuServeClient.kt:149)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.access$readStream(ExecuServeClient.kt:60)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient$chatStream$1.invokeSuspend$lambda$2(ExecuServeClient.kt:136)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient$chatStream$1$$ExternalSyntheticLambda1.invoke(D8$$SyntheticClass:0)
+	at org.experimentalmachines.execuserve.client.ActiveCallKt$cancellable$2$2.run(ActiveCall.kt:65)
+	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:798)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+
+INSTRUMENTATION_STATUS: stream=
+Error in measure(org.experimentalmachines.execuserve.sample.LatencyBenchmark):
+org.experimentalmachines.execuserve.client.ExecuServeException: The phone is too hot to take more work (thermal severe).
+	at org.experimentalmachines.execuserve.client.ExecuServeClient$Companion.apiError(ExecuServeClient.kt:361)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.errorOf(ExecuServeClient.kt:223)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.connect(ExecuServeClient.kt:208)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.connect$default(ExecuServeClient.kt:184)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.readStream(ExecuServeClient.kt:149)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.access$readStream(ExecuServeClient.kt:60)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient$chatStream$1.invokeSuspend$lambda$2(ExecuServeClient.kt:136)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient$chatStream$1$$ExternalSyntheticLambda1.invoke(D8$$SyntheticClass:0)
+	at org.experimentalmachines.execuserve.client.ActiveCallKt$cancellable$2$2.run(ActiveCall.kt:65)
+	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:798)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+
+INSTRUMENTATION_STATUS: test=measure
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 126.657
+There was 1 failure:
+1) measure(org.experimentalmachines.execuserve.sample.LatencyBenchmark)
+org.experimentalmachines.execuserve.client.ExecuServeException: The phone is too hot to take more work (thermal severe).
+	at org.experimentalmachines.execuserve.client.ExecuServeClient$Companion.apiError(ExecuServeClient.kt:361)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.errorOf(ExecuServeClient.kt:223)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.connect(ExecuServeClient.kt:208)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.connect$default(ExecuServeClient.kt:184)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.readStream(ExecuServeClient.kt:149)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient.access$readStream(ExecuServeClient.kt:60)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient$chatStream$1.invokeSuspend$lambda$2(ExecuServeClient.kt:136)
+	at org.experimentalmachines.execuserve.client.ExecuServeClient$chatStream$1$$ExternalSyntheticLambda1.invoke(D8$$SyntheticClass:0)
+	at org.experimentalmachines.execuserve.client.ActiveCallKt$cancellable$2$2.run(ActiveCall.kt:65)
+	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:798)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1

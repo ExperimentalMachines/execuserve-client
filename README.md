@@ -128,6 +128,24 @@ val openai = OpenAIOkHttpClient.builder()
 ExecuServe-only request fields go in as extra body properties, for example
 `putAdditionalBodyProperty("chat_template_kwargs", JsonValue.from(mapOf("enable_thinking" to false)))`.
 
+## Speed
+
+Measured from an app's process through this library, on a Snapdragon 8 Elite reference phone
+with the test model (Qwen3 0.6B, CPU, 4-bit weights, fp32 KV cache), streamed, greedy, 256-token
+replies, phone cooled to thermal status 0 before each request:
+
+| Prompt | First token | Decode | Whole 256-token reply |
+|---|---|---|---|
+| 32 tokens | 40 ms | 92 tok/s | 2.8 s |
+| ~500 tokens | 0.68 s | 51 tok/s | 5.7 s |
+| ~1,430 tokens | 2.5 s | 27 tok/s | 12.2 s |
+| a follow-up extending a ~1,370-token turn (1,375 tokens cached) | 86 ms | | |
+
+The library and HTTP add 3 to 5 ms per request. Speed depends on the model, its export and the
+phone far more than on this client; see [the measurement](docs/results/2026-11-27-sm8750-latency.md)
+for method, raw data, heat, and an ExecuServe counting problem found on the way. Run it on
+your own phone with `scripts/bench-on-phone.sh --model <id>` after `scripts/test-on-phone.sh`.
+
 ## Tests
 
 - **Host:** `./gradlew :client:testDebugUnitTest`, 30 tests against canned answers on a local
@@ -160,15 +178,18 @@ ExecuServe-only request fields go in as extra body properties, for example
   a device cloud behind a tunnel works (`ANDROID_ADB_SERVER_PORT` set to the tunnel's port).
   The tests assume the default port and one model family's answers; see the results' limits.
 
-Results: [26 November 2026](docs/results/2026-11-26-sm8750.md), a Snapdragon 8 Elite phone
-(Android 16) and an Android 12 emulator, with raw logs.
+Results: [tests, 26 November 2026](docs/results/2026-11-26-sm8750.md), a Snapdragon 8 Elite
+phone (Android 16) and an Android 12 emulator, plus a second phone unit
+([logs](docs/results/2026-11-27-sm8750-unit2-suite/)); [speed and latency, 27 November
+2026](docs/results/2026-11-27-sm8750-latency.md). All with raw logs.
 
 ## Layout
 
 - `client/`: the library.
 - `consumer-check/`: compiles the public API with nothing but `:client`.
 - `sample/`: a one-screen app that uses it, and the on-phone tests.
-- `scripts/test-on-phone.sh`: the on-phone run.
+- `scripts/test-on-phone.sh`: the on-phone tests; `scripts/check_run.py` decides whether a run passed.
+- `scripts/bench-on-phone.sh`: speed and latency (`LatencyBenchmark`), summarised by `scripts/summarize_bench.py`.
 - `docs/results/`: what each run measured, with its raw output.
 
 ## License

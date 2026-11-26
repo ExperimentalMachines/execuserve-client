@@ -314,13 +314,17 @@ public class ExecuServeClient(
         fun chatResult(body: JsonObject, ignored: List<String>): ChatResult = protocol("chat completion") {
             val choice = body.required<JsonArray>("choices").firstOrNull()?.jsonObject ?: error("no choice")
             val message = choice.required<JsonObject>("message")
+            // Text, or null only beside tool calls (which ExecuServe sends that way); never
+            // absent and never another type.
+            require(message.containsKey("content")) { "the message has no content" }
+            val content = message.optionalString("content")
+            if (content == null) require(message.field("tool_calls") is JsonArray) { "the message's content is null without tool calls" }
             ChatResult(
                 id = body.string("id").orEmpty(),
                 model = body.string("model").orEmpty(),
-                // null beside tool calls, which this client does not ask for.
-                content = message.string("content").orEmpty(),
-                reasoning = message.string("reasoning_content"),
-                finishReason = choice.string("finish_reason") ?: error("no finish_reason"),
+                content = content.orEmpty(),
+                reasoning = message.optionalString("reasoning_content"),
+                finishReason = choice.requiredString("finish_reason"),
                 usage = usage(body.required<JsonObject>("usage")),
                 timings = body.obj("timings")?.let(::timings),
                 ignoredParameters = ignored,
@@ -334,22 +338,22 @@ public class ExecuServeClient(
             protocol("stream event") {
                 // Every chat.completion.chunk has choices, empty in the progress and usage chunks.
                 chunk.required<JsonArray>("choices")
-                chunk.obj("prompt_progress")?.let { progress ->
+                chunk.optional<JsonObject>("prompt_progress")?.let { progress ->
                     events += ChatEvent.PromptProgress(
-                        processedChars = progress.int("processed") ?: 0,
-                        totalChars = progress.int("total") ?: 0,
+                        processedChars = progress.requiredInt("processed"),
+                        totalChars = progress.requiredInt("total"),
                         cachedTokens = progress.int("cache_tokens") ?: 0,
                         timeMs = progress.long("time_ms") ?: 0,
                     )
                 }
                 chunk.array("choices").firstOrNull()?.jsonObject?.let { choice ->
-                    choice.obj("delta")?.let { delta ->
-                        delta.string("reasoning_content")?.takeIf { it.isNotEmpty() }?.let { events += ChatEvent.Reasoning(it) }
-                        delta.string("content")?.takeIf { it.isNotEmpty() }?.let { events += ChatEvent.Content(it) }
+                    choice.required<JsonObject>("delta").let { delta ->
+                        delta.optionalString("reasoning_content")?.takeIf { it.isNotEmpty() }?.let { events += ChatEvent.Reasoning(it) }
+                        delta.optionalString("content")?.takeIf { it.isNotEmpty() }?.let { events += ChatEvent.Content(it) }
                     }
-                    choice.string("finish_reason")?.let { events += ChatEvent.Finished(it) }
+                    choice.optionalString("finish_reason")?.let { events += ChatEvent.Finished(it) }
                 }
-                chunk.obj("usage")?.let { events += ChatEvent.Completed(usage(it), chunk.obj("timings")?.let(::timings)) }
+                chunk.optional<JsonObject>("usage")?.let { events += ChatEvent.Completed(usage(it), chunk.obj("timings")?.let(::timings)) }
             }
             return events
         }
@@ -393,10 +397,11 @@ public class ExecuServeClient(
             )
         }
 
-        private fun usage(usage: JsonObject?): Usage = Usage(
-            promptTokens = usage?.int("prompt_tokens") ?: 0,
-            completionTokens = usage?.int("completion_tokens") ?: 0,
-            cachedTokens = usage?.obj("prompt_tokens_details")?.int("cached_tokens") ?: 0,
+        private fun usage(usage: JsonObject): Usage = Usage(
+            promptTokens = usage.requiredInt("prompt_tokens"),
+            completionTokens = usage.requiredInt("completion_tokens"),
+            // ExecuServe always sends it; other servers may leave it out.
+            cachedTokens = usage.optional<JsonObject>("prompt_tokens_details")?.let { it.optional<JsonPrimitive>("cached_tokens")?.let { n -> n.intOrNull ?: error("cached_tokens is not an integer") } } ?: 0,
         )
 
         private fun timings(timings: JsonObject): Timings = Timings(
@@ -424,5 +429,21 @@ public class ExecuServeClient(
         /** A field the answer cannot be read without; absent or of another kind is a protocol error. */
         private inline fun <reified T : JsonElement> JsonObject.required(name: String): T =
             field(name) as? T ?: error("'$name' is missing or not a ${T::class.simpleName}")
+
+        /** A field that may be absent or null, but if present must be of its kind. */
+        private inline fun <reified T : JsonElement> JsonObject.optional(name: String): T? {
+            val value = field(name) ?: return null
+            return value as? T ?: error("'$name' is not a ${T::class.simpleName}")
+        }
+
+        private fun JsonObject.optionalString(name: String): String? {
+            val value = optional<JsonPrimitive>(name) ?: return null
+            if (!value.isString) error("'$name' is not a string")
+            return value.content
+        }
+
+        private fun JsonObject.requiredString(name: String): String = optionalString(name) ?: error("'$name' is missing")
+
+        private fun JsonObject.requiredInt(name: String): Int = required<JsonPrimitive>(name).intOrNull ?: error("'$name' is not an integer")
     }
 }

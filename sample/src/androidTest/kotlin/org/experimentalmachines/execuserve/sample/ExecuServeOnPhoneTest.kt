@@ -181,7 +181,8 @@ class ExecuServeOnPhoneTest {
         // Fresh text every run, so no part of it is in the cache: the server has to read it all.
         // Common words, about one token each, so the prompt fills most of the window.
         val words = (1..(window * 3 / 5)).joinToString(" ") { COMMON_WORDS.random(Random) }
-        val seen = mutableListOf<ChatEvent>()
+        // Written by the collector on Default, read here: a thread-safe list.
+        val seen = java.util.concurrent.CopyOnWriteArrayList<ChatEvent>()
         val job = launch(Dispatchers.Default) {
             client.chatStream(ChatRequest(model, listOf(ChatMessage.user(words)), maxTokens = 64, thinking = false, reportProgress = true))
                 .collect { seen += it }
@@ -193,7 +194,7 @@ class ExecuServeOnPhoneTest {
             delay(POLL_MS)
             reading = client.status()
         }
-        delay(PREFILL_SETTLE_MS)
+        // Cancel straight after seeing it, so the server was reading the prompt moments before.
         val cancelledAt = SystemClock.elapsedRealtime()
         job.cancelAndJoin()
         val returnedMs = SystemClock.elapsedRealtime() - cancelledAt
@@ -203,7 +204,7 @@ class ExecuServeOnPhoneTest {
             "lane before cancel '${reading.lane}', events ${seen.map { it::class.simpleName }.distinct()}; " +
                 "returned ${returnedMs} ms after cancel; lane $lane ${idleMs} ms later",
         )
-        // The prompt was being read when the test cancelled, and no answer had started.
+        // ExecuServe reported reading the prompt just before the cancel, and no answer had started.
         assertThat(reading.lane).isEqualTo("prefilling")
         assertThat(seen.none { it is ChatEvent.Content }).isTrue()
         assertThat(job.isCancelled).isTrue()
@@ -295,7 +296,6 @@ class ExecuServeOnPhoneTest {
         const val RETURN_WITHIN_MS = 1_000L
         const val IDLE_WITHIN_MS = 5_000L
         const val PREFILL_WAIT_MS = 10_000L
-        const val PREFILL_SETTLE_MS = 100L
         const val REPORT_STATUS = 2
         const val POLL_MS = 50L
         const val UI_WAIT_MS = 10_000L

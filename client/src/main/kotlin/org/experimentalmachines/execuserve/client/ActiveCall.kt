@@ -52,6 +52,9 @@ internal val blockingExecutor: Executor = Dispatchers.IO.asExecutor()
  * (`invokeOnCancellation` runs synchronously there), so it needs no free worker: even with every
  * IO thread busy, the caller is released at once and the socket, if one is open yet, is closed.
  * The block then fails on its own thread and its outcome is dropped.
+ *
+ * Because an outcome can be dropped, [block] must not return anything that needs closing: it
+ * closes what it opens before returning (the callers read and close each response inside it).
  */
 internal suspend fun <T> cancellable(block: (ActiveCall) -> T): T {
     val active = ActiveCall()

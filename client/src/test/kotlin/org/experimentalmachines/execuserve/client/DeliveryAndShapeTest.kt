@@ -7,6 +7,7 @@ import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -112,6 +113,16 @@ class DeliveryAndShapeTest {
             "{}" to { client().chat(request).let { } },
             """{"choices":[]}""" to { client().chat(request).let { } },
             """{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}""" to { client().chat(request).let { } },
+            // Nested fields of the wrong type or missing: not an empty reply or zero counts.
+            """{"choices":[{"message":{"content":123},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}""" to
+                { client().chat(request).let { } },
+            """{"choices":[{"message":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}""" to
+                { client().chat(request).let { } },
+            """{"choices":[{"message":{"content":null},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}""" to
+                { client().chat(request).let { } },
+            """{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}],"usage":{}}""" to { client().chat(request).let { } },
+            """{"choices":[{"message":{"content":"x"},"finish_reason":7}],"usage":{"prompt_tokens":1,"completion_tokens":1}}""" to
+                { client().chat(request).let { } },
             "{}" to { client().status().let { } },
             """{"lane":"idle","admission":"open"}""" to { client().status().let { } },
             "{}" to { client().model("m").let { } },
@@ -124,10 +135,33 @@ class DeliveryAndShapeTest {
     }
 
     @Test
-    fun `a stream chunk without choices is a protocol error`() = runBlocking {
-        handler = stream(listOf("data: {}", "data: [DONE]"))
-        val failure = runCatching { client().chatStream(request).collect { } }.exceptionOrNull()
-        assertThat(failure).isInstanceOf(ExecuServeProtocolException::class.java)
+    fun `a reply that only calls tools has null content, and that is valid`() = runBlocking {
+        handler = json(
+            200,
+            """{"id":"c","model":"m","choices":[{"index":0,"message":{"role":"assistant","content":null,"tool_calls":[{"id":"t",
+            "type":"function","function":{"name":"f","arguments":"{}"}}]},"finish_reason":"tool_calls"}],
+            "usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5,"prompt_tokens_details":{"cached_tokens":0}}}""",
+        )
+        val result = client().chat(request)
+        assertThat(result.content).isEmpty()
+        assertThat(result.finishReason).isEqualTo("tool_calls")
+        assertThat(result.usage).isEqualTo(Usage(3, 2, 0))
+    }
+
+    @Test
+    fun `stream chunks without choices, or with fields of the wrong type, are protocol errors`() = runBlocking {
+        val bad = listOf(
+            "data: {}",
+            """data: {"choices":[{"index":0,"delta":{"content":123},"finish_reason":null}]}""",
+            """data: {"choices":[{"index":0,"finish_reason":null}]}""",
+            """data: {"choices":[],"usage":{"completion_tokens":1}}""",
+            """data: {"choices":[],"prompt_progress":{"total":"40"}}""",
+        )
+        for (line in bad) {
+            handler = stream(listOf(line, "data: [DONE]"))
+            val failure = runCatching { client().chatStream(request).collect { } }.exceptionOrNull()
+            assertWithMessage("for $line").that(failure).isInstanceOf(ExecuServeProtocolException::class.java)
+        }
     }
 
     // ---- cancellation without a free thread ------------------------------------------------
@@ -136,15 +170,28 @@ class DeliveryAndShapeTest {
     fun `cancelling returns at once even when every IO thread is busy, and the request is never sent`() = runBlocking {
         handler = json(200, """{"object":"list","data":[]}""")
         val release = CountDownLatch(1)
+        val running = AtomicInteger()
         val blockers = List(SATURATE) {
             launch(Dispatchers.IO) {
+                running.incrementAndGet()
                 @Suppress("BlockingMethodInNonBlockingContext")
                 release.await()
             }
         }
         try {
             withTimeout(HANG_MS) {
-                delay(SETTLE_MS)
+                // Wait until the number of running blockers stops rising: every IO thread is taken.
+                var last = -1
+                while (running.get() != last) {
+                    last = running.get()
+                    delay(SETTLE_MS)
+                }
+                assertThat(last).isLessThan(SATURATE)
+                // Proof: a probe task on IO does not get to run.
+                val probe = CountDownLatch(1)
+                Dispatchers.IO.asExecutor().execute { probe.countDown() }
+                assertThat(probe.await(SETTLE_MS, java.util.concurrent.TimeUnit.MILLISECONDS)).isFalse()
+
                 val call = launch(Dispatchers.Default) { client().models() }
                 delay(SETTLE_MS)
                 assertThat(call.isActive).isTrue()
@@ -186,6 +233,9 @@ class DeliveryAndShapeTest {
             }
         }
         assertThat(completed + cancelled).isEqualTo(RACES)
+        // Both sides of the race happened, or it was not a race.
+        assertThat(completed).isGreaterThan(0)
+        assertThat(cancelled).isGreaterThan(0)
     }
 
     @Test

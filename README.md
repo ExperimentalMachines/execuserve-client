@@ -83,7 +83,7 @@ suspend fun ask(client: ExecuServeClient) {
     ).collect { event ->
         when (event) {
             is ChatEvent.Content -> append(event.text)
-            is ChatEvent.Reasoning -> showThinking(event.text)       // only with thinking = true
+            is ChatEvent.Reasoning -> showThinking(event.text)       // when the model thinks (see Reasoning)
             is ChatEvent.PromptProgress -> showProgress(event)       // only with reportProgress = true
             is ChatEvent.Finished -> Unit
             is ChatEvent.Completed -> log(event.usage, event.timings)
@@ -112,7 +112,7 @@ that arrived before the failure, then throws it.
 |---|---|
 | `ExecuServeException` | ExecuServe answered with an error. Branch on `code`; `isRetryable` covers rate limits, an overloaded or hot server, its per-request deadline and a client it dropped as too slow, `retryAfterSeconds` its `Retry-After`. An error inside a stream has `afterStreamStarted = true`, the stream's status 200 and no `Retry-After`. |
 | `ExecuServeUnreachableException` | Nothing listens at the address: ExecuServe is stopped or on another port. |
-| `ExecuServeProtocolException` | The answer was not ExecuServe's JSON or lacked a field it always sends, or a stream closed before its finish and usage (the server failed after the reply began). |
+| `ExecuServeProtocolException` | The answer was not ExecuServe's JSON, lacked a field the client reads or had one of the wrong type, or a stream closed before its finish and usage (the server failed after the reply began). Fields ExecuServe adds beyond those are ignored. |
 | another `IOException` | A timeout, a reset, or the missing network security config. |
 | `CancellationException` | You cancelled. |
 
@@ -130,14 +130,18 @@ ExecuServe-only request fields go in as extra body properties, for example
 
 ## Tests
 
-- **Host:** `./gradlew :client:testDebugUnitTest`, 29 tests against canned answers on a local
+- **Host:** `./gradlew :client:testDebugUnitTest`, 30 tests against canned answers on a local
   port, with real sockets and real time. Requests and replies; streams; cancelling before
   headers, during a silent stream and during a stream of keep-alives (each cancelled once the
   server signals it reached that state; the keep-alive case also checks the server sees the
-  client go); cancelling with every IO thread busy (the request is then never sent); 200
-  races between completion and cancellation; a slow collector still getting every event before
-  an error or a cut-off; streams cut off or ended without usage; answers missing required
-  fields; retry classification; encoded model ids; address validation.
+  client go); cancelling with every IO thread busy, shown busy by a probe task that cannot run
+  (the request, still queued, is then never sent); 200 races between completion and
+  cancellation, with both outcomes required to occur; a slow collector still getting every
+  event before an error or a cut-off; streams cut off or ended without usage; answers and
+  stream chunks missing required fields or carrying them with the wrong type (and a valid
+  tools-only reply with null content accepted); retry classification; encoded model ids;
+  address validation. The cancellation and delivery tests depend on timing; they have passed
+  on every run so far.
 - **Public API:** `./gradlew :consumer-check:compileDebugKotlin` compiles a module that depends
   on `:client` alone and uses its API as an app does; with `androidx.activity` made
   `implementation` it stops compiling, which is the point.
@@ -146,10 +150,11 @@ ExecuServe-only request fields go in as extra body properties, for example
   sample app's instrumented tests from the sample's own process, as any app would call it:
   discovery, model detail by id and alias, unload and load, a greedy answer and a cached second
   turn, a stream in order (progress, thinking, answer, finish, usage), cancelling mid-reply and
-  while ExecuServe reports it is reading a long prompt, refusals by code, OpenAI's Java SDK, the
-  sample screen, and the start confirmation tapped through. It passes a run only when adb, the
-  runner's final result, its summary and every test's own status all say passed, and keeps
-  each run's full output. It drives everything over adb and the phone's own `nc`, so a phone in
+  just after ExecuServe reports it is reading a long prompt, refusals by code, OpenAI's Java
+  SDK, the sample screen, and the start confirmation tapped through. It passes a run only when
+  adb exited 0, there is exactly one final result and it is success, no test errored, failed
+  or was skipped, the tests that started and passed are exactly the class's `@Test` methods,
+  and the summary agrees; it keeps each run's full output. It drives everything over adb and the phone's own `nc`, so a phone in
   a device cloud behind a tunnel works (`ANDROID_ADB_SERVER_PORT` set to the tunnel's port).
   The tests assume the default port and one model family's answers; see the results' limits.
 

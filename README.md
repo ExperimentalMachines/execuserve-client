@@ -155,40 +155,20 @@ your own phone with `scripts/bench-on-phone.sh --model <id>` after `scripts/test
 
 ## Tests
 
-- **Host:** `./gradlew :client:testDebugUnitTest`, 30 tests against canned answers on a local
-  port, with real sockets and real time. Requests and replies; streams; cancelling before
-  headers, during a silent stream and during a stream of keep-alives (each cancelled once the
-  server signals it reached that state; the keep-alive case also checks the server sees the
-  client go); cancelling with every IO thread busy, shown busy by a probe task that cannot run
-  (the request, still queued, is then never sent); 200 races between completion and
-  cancellation, with both outcomes required to occur; a slow collector still getting every
-  event before an error or a cut-off; streams cut off or ended without usage; answers and
-  stream chunks missing required fields or carrying them with the wrong type (and a valid
-  tools-only reply with null content accepted); retry classification; encoded model ids;
-  address validation. The cancellation and delivery tests depend on timing; they have passed
-  on every run so far. The saturation test adds blockers until a probe task can no longer run,
-  whatever the IO pool's size, and the race test sweeps the cancel delay until it has seen both
-  outcomes.
-- **Public API:** `./gradlew :consumer-check:compileDebugKotlin` compiles a module that depends
-  on `:client` alone and uses its API as an app does; with `androidx.activity` made
-  `implementation` it stops compiling, which is the point.
-- **On a phone:** `scripts/test-on-phone.sh --model Model.pte [--serial S] [--execuserve app.apk]`
-  pushes a reasoning chat model (Qwen3 or SmolLM3), starts ExecuServe with a key, then runs the
-  sample app's instrumented tests from the sample's own process, as any app would call it:
-  discovery, model detail by id and alias, unload and load, a greedy answer and a cached second
-  turn, a stream in order (progress, thinking, answer, finish, usage), cancelling mid-reply and
-  just after ExecuServe reports it is reading a long prompt, refusals by code, OpenAI's Java
-  SDK, the sample screen, and the start confirmation tapped through. It passes a run only when
-  adb exited 0, there is exactly one final result and it is success, no test errored, failed
-  or was skipped, the tests that started and passed are exactly the class's `@Test` methods,
-  and the summary agrees; it keeps each run's full output. It drives everything over adb and the phone's own `nc`, so a phone in
-  a device cloud behind a tunnel works (`ANDROID_ADB_SERVER_PORT` set to the tunnel's port).
-  The tests assume the default port and one model family's answers; see the results' limits.
+Recorded results: **30 host tests passed**. A Snapdragon 8 Elite phone (Android 16) and an
+Android 12 emulator each passed **9 integration tests + 1 start-flow test**.
 
-Results: [tests, 26 November 2026](docs/results/2026-11-26-sm8750.md), a Snapdragon 8 Elite
-phone (Android 16) and an Android 12 emulator, plus a second phone unit
-([logs](docs/results/2026-11-27-sm8750-unit2-suite/)); [speed and latency, 27 November
-2026](docs/results/2026-11-27-sm8750-latency.md). All with raw logs.
+```sh
+# Host tests and public API dependency check
+./gradlew :client:testDebugUnitTest :consumer-check:compileDebugKotlin
+
+# Integration tests on a connected Android device
+scripts/test-on-phone.sh --model /path/to/Model.pte
+```
+
+[Setup and coverage](docs/testing.md) ·
+[Device results and logs](docs/results/2026-11-26-sm8750.md) ·
+[Speed and latency](docs/results/2026-11-27-sm8750-latency.md)
 
 ## Layout
 

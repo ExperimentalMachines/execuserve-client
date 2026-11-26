@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.experimentalmachines.execuserve.client.ExecuServeClientTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-26T15:53:10.389Z" hostname="Alphas-MacBook-Air.local" time="0.031">
+<testsuite name="org.experimentalmachines.execuserve.client.ExecuServeClientTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-26T16:33:44.244Z" hostname="Alphas-MacBook-Air.local" time="0.039">
   <properties/>
-  <testcase name="errors keep OpenAI's code and the server's Retry-After" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.013"/>
-  <testcase name="a stream yields progress, reasoning, content, the finish and the usage, then ends at DONE" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.003"/>
-  <testcase name="the server URL drops a trailing v1, so either form of the address works" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.0"/>
-  <testcase name="server-sent events join multi-line data and skip comments" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.001"/>
-  <testcase name="a chat sends what ExecuServe honours and reads usage, timings and ignored parameters" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.003"/>
-  <testcase name="models are read with ExecuServe's own fields" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.002"/>
-  <testcase name="an error after the stream began is thrown, not swallowed" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.002"/>
+  <testcase name="errors keep OpenAI's code and the server's Retry-After" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.016"/>
+  <testcase name="a stream yields progress, reasoning, content, the finish and the usage, then ends at DONE" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.005"/>
+  <testcase name="the server URL drops a trailing v1, so either form of the address works" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.001"/>
+  <testcase name="server-sent events join multi-line data and skip comments" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.0"/>
+  <testcase name="a chat sends what ExecuServe honours and reads usage, timings and ignored parameters" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.005"/>
+  <testcase name="models are read with ExecuServe's own fields" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.003"/>
+  <testcase name="an error after the stream began is thrown, not swallowed" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.003"/>
   <testcase name="nothing listening is its own exception, and isUp says no" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.003"/>
   <testcase name="health needs no key" classname="org.experimentalmachines.execuserve.client.ExecuServeClientTest" time="0.002"/>
   <system-out><![CDATA[]]></system-out>

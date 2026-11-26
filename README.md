@@ -112,7 +112,7 @@ that arrived before the failure, then throws it.
 |---|---|
 | `ExecuServeException` | ExecuServe answered with an error. Branch on `code`; `isRetryable` covers rate limits, an overloaded or hot server, its per-request deadline and a client it dropped as too slow, `retryAfterSeconds` its `Retry-After`. An error inside a stream has `afterStreamStarted = true`, the stream's status 200 and no `Retry-After`. |
 | `ExecuServeUnreachableException` | Nothing listens at the address: ExecuServe is stopped or on another port. |
-| `ExecuServeProtocolException` | The answer was not ExecuServe's JSON, lacked a field the client reads or had one of the wrong type, or a stream closed before its finish and usage (the server failed after the reply began). Fields ExecuServe adds beyond those are ignored. |
+| `ExecuServeProtocolException` | The answer was not ExecuServe's JSON; a required field was missing or of the wrong type (a chat's choices, message, content, finish reason and usage counts; a stream chunk's choices and delta; a model's id; a status's lane, admission and resident list); or a stream closed before its finish and usage (the server failed after the reply began). Optional fields (a reply's `id` and `model`, `timings`) default when absent or malformed, and fields the client does not read are ignored. |
 | another `IOException` | A timeout, a reset, or the missing network security config. |
 | `CancellationException` | You cancelled. |
 
@@ -141,7 +141,9 @@ ExecuServe-only request fields go in as extra body properties, for example
   stream chunks missing required fields or carrying them with the wrong type (and a valid
   tools-only reply with null content accepted); retry classification; encoded model ids;
   address validation. The cancellation and delivery tests depend on timing; they have passed
-  on every run so far.
+  on every run so far. The saturation test adds blockers until a probe task can no longer run,
+  whatever the IO pool's size, and the race test sweeps the cancel delay until it has seen both
+  outcomes.
 - **Public API:** `./gradlew :consumer-check:compileDebugKotlin` compiles a module that depends
   on `:client` alone and uses its API as an app does; with `androidx.activity` made
   `implementation` it stops compiling, which is the point.

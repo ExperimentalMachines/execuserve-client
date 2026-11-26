@@ -170,27 +170,28 @@ class DeliveryAndShapeTest {
     fun `cancelling returns at once even when every IO thread is busy, and the request is never sent`() = runBlocking {
         handler = json(200, """{"object":"list","data":[]}""")
         val release = CountDownLatch(1)
-        val running = AtomicInteger()
-        val blockers = List(SATURATE) {
-            launch(Dispatchers.IO) {
-                running.incrementAndGet()
-                @Suppress("BlockingMethodInNonBlockingContext")
-                release.await()
-            }
-        }
+        val blockers = mutableListOf<kotlinx.coroutines.Job>()
+        // Outside withTimeout's scope: as its children, the blockers would keep it from ever
+        // returning, since they only end when released below.
+        val blockerScope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO)
         try {
             withTimeout(HANG_MS) {
-                // Wait until the number of running blockers stops rising: every IO thread is taken.
-                var last = -1
-                while (running.get() != last) {
-                    last = running.get()
+                // Add blockers until a probe task on IO can no longer run: the pool is full,
+                // whatever its configured size.
+                var saturated = false
+                while (!saturated) {
+                    check(blockers.size < MAX_BLOCKERS) { "Dispatchers.IO never filled up" }
+                    repeat(BATCH) {
+                        blockers += blockerScope.launch {
+                            @Suppress("BlockingMethodInNonBlockingContext")
+                            release.await()
+                        }
+                    }
                     delay(SETTLE_MS)
+                    val probe = CountDownLatch(1)
+                    Dispatchers.IO.asExecutor().execute { probe.countDown() }
+                    saturated = !probe.await(SETTLE_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
                 }
-                assertThat(last).isLessThan(SATURATE)
-                // Proof: a probe task on IO does not get to run.
-                val probe = CountDownLatch(1)
-                Dispatchers.IO.asExecutor().execute { probe.countDown() }
-                assertThat(probe.await(SETTLE_MS, java.util.concurrent.TimeUnit.MILLISECONDS)).isFalse()
 
                 val call = launch(Dispatchers.Default) { client().models() }
                 delay(SETTLE_MS)
@@ -219,10 +220,12 @@ class DeliveryAndShapeTest {
         val client = client()
         var completed = 0
         var cancelled = 0
+        // The cancel delay sweeps from 0 up to RACE_SPAN_MS, so on any machine some calls are
+        // cancelled first and some finish first; random jitter shifts each try within its step.
         withTimeout(HANG_MS) {
             repeat(RACES) {
                 val call = async(Dispatchers.Default) { client.chat(request) }
-                delay(Random.nextLong(0, RACE_WINDOW_MS))
+                delay(it * RACE_SPAN_MS / RACES + Random.nextLong(0, 2))
                 call.cancel()
                 val outcome = runCatching { call.await() }
                 when (val failure = outcome.exceptionOrNull()) {
@@ -247,12 +250,13 @@ class DeliveryAndShapeTest {
     private companion object {
         const val EVENTS = 12
         const val SLOW_MS = 30L
-        const val SATURATE = 200
+        const val BATCH = 32
+        const val MAX_BLOCKERS = 4_096
         const val SETTLE_MS = 300L
         const val PROMPT_MS = 1_000L
         const val HANG_MS = 30_000L
         const val NANOS_PER_MS = 1_000_000L
         const val RACES = 200
-        const val RACE_WINDOW_MS = 4L
+        const val RACE_SPAN_MS = 40L
     }
 }

@@ -51,8 +51,10 @@ Gradle resolves the library's dependencies automatically.
 [Release downloads](https://github.com/ExperimentalMachines/execuserve-client/releases/tag/v0.1.0) · [Publishing](docs/publishing.md).
 
 **Try a complete app:** [Local Chat](examples/local-chat/) is a standalone Android project
-that installs this Maven Central release. It supports streamed conversations and cancellation;
-its [emulator verification](docs/results/2026-11-27-published-app.md) uses a real model in airplane mode.
+that installs this Maven Central release: choose among ExecuServe's models, chat with streaming,
+thinking, Stop and per-answer timings, and watch the server's state. It never loads or unloads
+models that other apps share; only its messages do, as any client's would.
+Its [emulator verification](docs/results/2026-11-27-local-chat-0.2.md) uses two real models in airplane mode.
 
 **One manifest line is yours to add.** ExecuServe speaks plain HTTP on loopback, Android
 refuses cleartext for apps targeting API 28+, and a library cannot allow it for you:
@@ -114,6 +116,12 @@ suspend fun ask(client: ExecuServeClient) {
 keeps the cache of its last exchange, marked with the key that made it, so a follow-up from the
 same key that extends that exchange can skip re-reading it (`Usage.cachedTokens` says how many
 tokens it reused). Another key's request or an unload in between replaces that cache.
+
+**Models are shared.** Every app on the phone uses the same ExecuServe and its memory.
+`load()` and `unload()` act for all of them, and any key may call them: an unload makes the
+next request of every app using that model wait for a reload and lose its cache, and a load can
+push out the model another app is using. A chat app needs neither, since a request loads its
+model; leave memory to ExecuServe, as [Local Chat](examples/local-chat/#sharing-execuserve) does.
 
 **Reasoning.** With `thinking` left null, Qwen3 and SmolLM3 follow ExecuServe's setting, which
 is off unless the person changed it. Pass `thinking = true` (or `false`) to decide per request;

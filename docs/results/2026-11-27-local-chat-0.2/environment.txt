@@ -1,0 +1,9 @@
+Run: 2026-11-27T08:12Z
+Emulator: sdk_gphone64_arm64 API 31 arm64-v8a
+Airplane mode: 1
+ExecuServe: versionName=0.1.2
+Local Chat: 0.2.0 (debug), execuserve-client 0.1.0 from Maven Central
+APK sha256: 6eb8d1862669d7f52ca6cd574229f7aea33c8cf7bde5c8dfb069afcedb53d703
+Models:
+  qwen3-0.6b-8da4w-2k.pte sha256 88b6a58beb1ccfe5c340795b7520110497e506a35c3894e288e4ada63349d644 (local export, as in 2026-11-27-published-app)
+  Qwen2.5-0.5B-Instruct-8da4w-gptq-2k.pte sha256 dcd6a99816265a7257ee79d1740cbd9df09544ec061cc95b7278f8c5391cef18 (huggingface.co/experimentalmachines/Qwen2.5-0.5B-Instruct-ExecuTorch, xnnpack/)

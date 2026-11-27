@@ -1,0 +1,32 @@
+16:08:24.850 I/LocalChat(12844): APP_READY installed=true
+16:08:31.599 I/PublishedAppTest(12844): PASS discovery
+16:08:44.913 I/LocalChat(12844): START_DECLINED
+16:08:47.072 I/PublishedAppTest(12844): PASS startup-declined
+16:08:54.997 I/LocalChat(12844): START_RUNNING port=8080
+16:08:57.616 I/PublishedAppTest(12844): PASS startup-approved
+16:09:02.982 I/PublishedAppTest(12844): PASS key-accepted
+16:09:11.471 I/LocalChat(12844): SELECT model=qwen3-0.6b-8da4w-2k
+16:09:12.973 I/PublishedAppTest(12844): PASS model-list-and-choice
+16:09:13.465 I/LocalChat(12844): REQUEST model=qwen3-0.6b-8da4w-2k messages=1 thinking=false
+16:09:22.087 I/LocalChat(12844): COMPLETED model=qwen3-0.6b-8da4w-2k first_ms=8236 output_tokens=2 cached_tokens=0
+16:09:23.260 I/PublishedAppTest(12844): PASS streamed-answer
+16:09:23.722 I/LocalChat(12844): REQUEST model=qwen3-0.6b-8da4w-2k messages=3 thinking=false
+16:09:24.963 I/LocalChat(12844): COMPLETED model=qwen3-0.6b-8da4w-2k first_ms=852 output_tokens=3 cached_tokens=25
+16:09:25.114 I/PublishedAppTest(12844): PASS follow-up-and-cache
+16:09:27.438 I/LocalChat(12844): REQUEST model=qwen3-0.6b-8da4w-2k messages=1 thinking=true
+16:11:21.535 I/LocalChat(12844): COMPLETED model=qwen3-0.6b-8da4w-2k first_ms=1874 output_tokens=358 cached_tokens=0
+16:11:22.411 I/PublishedAppTest(12844): PASS thinking-shown-apart
+16:11:28.880 I/LocalChat(12844): SELECT model=qwen3-0.6b-8da4w-2k
+16:11:33.126 I/LocalChat(12844): SELECT model=qwen2.5-0.5b-instruct-8da4w-gptq-2k
+16:11:40.236 I/PublishedAppTest(12844): PASS choosing-changes-nothing-on-the-server
+16:11:43.446 I/LocalChat(12844): REQUEST model=qwen2.5-0.5b-instruct-8da4w-gptq-2k messages=1 thinking=null
+16:12:07.561 I/LocalChat(12844): COMPLETED model=qwen2.5-0.5b-instruct-8da4w-gptq-2k first_ms=23539 output_tokens=3 cached_tokens=0
+16:12:08.029 I/PublishedAppTest(12844): PASS message-loads-its-model
+16:12:09.531 I/LocalChat(12844): REQUEST model=qwen2.5-0.5b-instruct-8da4w-gptq-2k messages=1 thinking=null
+16:12:11.827 I/LocalChat(12844): CANCELLED chunks=2
+16:12:12.306 I/PublishedAppTest(12844): PASS cancel-during-stream
+16:12:17.473 I/PublishedAppTest(12844): PASS unusable-key-not-saved
+16:12:20.189 I/PublishedAppTest(12844): PASS invalid-key-refused
+16:12:26.030 I/LocalChat(12844): REQUEST model=qwen2.5-0.5b-instruct-8da4w-gptq-2k messages=3 thinking=null
+16:12:27.541 I/LocalChat(12844): COMPLETED model=qwen2.5-0.5b-instruct-8da4w-gptq-2k first_ms=1290 output_tokens=3 cached_tokens=0
+16:12:28.154 I/PublishedAppTest(12844): PASS recovery-after-errors

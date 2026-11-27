@@ -18,6 +18,8 @@ key = args.key_file.read_text().strip()
 if not re.fullmatch(r"[A-Za-z0-9_.=-]+", key):
     parser.error("Expected a nonempty ExecuServe API key")
 adb = ["adb", "-s", args.serial]
+# Start from a first launch: no saved key, model or settings.
+subprocess.run(adb + ["shell", "pm", "clear", "org.experimentalmachines.execuserve.demo"], check=True, capture_output=True)
 test_class = "org.experimentalmachines.execuserve.demo.PublishedAppTest"
 command = adb + [
     "shell", "am", "instrument", "-w", "-r", "-e", "class", test_class,
@@ -25,13 +27,13 @@ command = adb + [
     "org.experimentalmachines.execuserve.demo.test/androidx.test.runner.AndroidJUnitRunner",
 ]
 try:
-    result = subprocess.run(command, capture_output=True, text=True, timeout=300)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=900)
     output, exit_code = result.stdout + result.stderr, result.returncode
 except subprocess.TimeoutExpired as error:
     # TimeoutExpired's default traceback includes the command (and therefore the key).
     def decoded(value):
         return value.decode(errors="replace") if isinstance(value, bytes) else value or ""
-    output = decoded(error.stdout) + decoded(error.stderr) + "\nUI test timed out after 300 seconds.\n"
+    output = decoded(error.stdout) + decoded(error.stderr) + "\nUI test timed out after 900 seconds.\n"
     exit_code = 124
 log = out / "instrumentation.txt"
 log.write_text(output.replace(key, "[REDACTED]"))

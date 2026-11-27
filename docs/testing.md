@@ -58,6 +58,8 @@ an Android 12 emulator passed the Android suite; it also passed on a second phon
 - [Results, limits and per-test observations](results/2026-11-26-sm8750.md)
 - [Second phone unit's raw logs](results/2026-11-27-sm8750-unit2-suite/)
 - [Separate speed and latency study](results/2026-11-27-sm8750-latency.md)
+- [Published Maven Central release in a standalone app](results/2026-11-27-published-app.md):
+  8 UI checkpoints passed on an offline Android 12 emulator.
 
 Coverage is limited to one Qwen3 export and OpenAI's Java SDK text chat. Android 12 was tested
 on an emulator. Other SDKs, model families and non-default ports are not established by

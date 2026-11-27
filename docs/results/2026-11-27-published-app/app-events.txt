@@ -1,0 +1,33 @@
+--------- beginning of main
+11-27 14:08:32.409  6240  6240 I CentralChat: APP_READY installed=true
+11-27 14:08:35.335  6240  6255 I PublishedAppTest: PASS discovery
+11-27 14:08:42.869  6240  6240 I CentralChat: START_DECLINED
+11-27 14:08:43.966  6240  6255 I PublishedAppTest: PASS startup-declined
+11-27 14:08:51.423  6240  6240 I CentralChat: START_RUNNING address=http://127.0.0.1:8080/v1
+11-27 14:08:54.263  6240  6255 I PublishedAppTest: PASS startup-approved
+11-27 14:08:56.416  6240  6240 I CentralChat: REQUEST model=qwen3-0.6b-8da4w-2k messages=1
+11-27 14:09:00.506  6240  6240 I CentralChat: CONTENT chunk=1
+11-27 14:09:00.601  6240  6240 I CentralChat: COMPLETED chunks=1 first_ms=4081 total_ms=4186 output_tokens=2 cached_tokens=0
+11-27 14:09:01.561  6240  6255 I PublishedAppTest: PASS streamed-answer
+11-27 14:09:02.906  6240  6240 I CentralChat: REQUEST model=qwen3-0.6b-8da4w-2k messages=3
+11-27 14:09:03.936  6240  6240 I CentralChat: CONTENT chunk=1
+11-27 14:09:04.054  6240  6240 I CentralChat: CONTENT chunk=2
+11-27 14:09:04.183  6240  6240 I CentralChat: COMPLETED chunks=2 first_ms=1032 total_ms=1281 output_tokens=3 cached_tokens=25
+11-27 14:09:05.242  6240  6255 I PublishedAppTest: PASS follow-up-and-cache
+11-27 14:09:07.211  6240  6240 I CentralChat: REQUEST model=qwen3-0.6b-8da4w-2k messages=1
+11-27 14:09:08.814  6240  6240 I CentralChat: CONTENT chunk=1
+11-27 14:09:09.035  6240  6240 I CentralChat: CONTENT chunk=2
+11-27 14:09:09.081  6240  6240 I CentralChat: CONTENT chunk=3
+11-27 14:09:09.204  6240  6240 I CentralChat: CONTENT chunk=4
+11-27 14:09:09.424  6240  6240 I CentralChat: CONTENT chunk=5
+11-27 14:09:09.692  6240  6240 I CentralChat: CONTENT chunk=6
+11-27 14:09:09.804  6240  6240 I CentralChat: CONTENT chunk=7
+11-27 14:09:09.856  6240  6240 I CentralChat: CONTENT chunk=8
+11-27 14:09:10.127  6240  6240 I CentralChat: CANCELLED chunks=8
+11-27 14:09:11.245  6240  6255 I PublishedAppTest: PASS cancel-during-stream
+11-27 14:09:13.363  6240  6240 I CentralChat: SERVER_ERROR status=401 code=invalid_api_key
+11-27 14:09:14.063  6240  6255 I PublishedAppTest: PASS invalid-key-error
+11-27 14:09:15.347  6240  6240 I CentralChat: REQUEST model=qwen3-0.6b-8da4w-2k messages=1
+11-27 14:09:16.394  6240  6240 I CentralChat: CONTENT chunk=1
+11-27 14:09:16.483  6240  6240 I CentralChat: COMPLETED chunks=1 first_ms=1047 total_ms=1124 output_tokens=2 cached_tokens=0
+11-27 14:09:17.330  6240  6255 I PublishedAppTest: PASS recovery-after-errors

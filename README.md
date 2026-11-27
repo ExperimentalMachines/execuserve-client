@@ -50,6 +50,10 @@ dependencies {
 Gradle resolves the library's dependencies automatically.
 [Release downloads](https://github.com/ExperimentalMachines/execuserve-client/releases/tag/v0.1.0) · [Publishing](docs/publishing.md).
 
+**Try a complete app:** [Local Chat](examples/local-chat/) is a standalone Android project
+that installs this Maven Central release. It supports streamed conversations and cancellation;
+its [emulator verification](docs/results/2026-11-27-published-app.md) uses a real model in airplane mode.
+
 **One manifest line is yours to add.** ExecuServe speaks plain HTTP on loopback, Android
 refuses cleartext for apps targeting API 28+, and a library cannot allow it for you:
 
@@ -182,6 +186,7 @@ scripts/test-on-phone.sh --model /path/to/Model.pte
 - `client/`: the library.
 - `consumer-check/`: compiles the public API with nothing but `:client`.
 - `sample/`: a one-screen app that uses it, and the on-phone tests.
+- `examples/local-chat/`: a standalone app that uses the published Maven Central artifact.
 - `scripts/test-on-phone.sh`: the on-phone tests; `scripts/check_run.py` decides whether a run passed.
 - `scripts/bench-on-phone.sh`: speed and latency (`LatencyBenchmark`), summarised by `scripts/summarize_bench.py`.
 - `docs/results/`: what each run measured, with its raw output.

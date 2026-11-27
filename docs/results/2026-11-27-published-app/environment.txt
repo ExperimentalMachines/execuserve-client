@@ -1,0 +1,22 @@
+Date: 2026-11-27
+Application: org.experimentalmachines.execuserve.demo (Local Chat 0.1.0)
+Dependency: org.experimentalmachines:execuserve-client:0.1.0 (Maven Central)
+AVD: es-client-api31; 4 GB RAM; 2 virtual CPU cores
+Android: 12 / API 31
+ABI: arm64-v8a
+Fingerprint: google/sdk_gphone64_arm64/emulator64_arm64:12/SE1A.220630.001.A1/9056438:userdebug/dev-keys
+Airplane mode: 1
+Active default network: none
+Wi-Fi is disabled
+Transport: device loopback, http://127.0.0.1:8080/v1
+Server: ExecuServe 0.1.2 (versionCode 77), release APK
+Model: qwen3-0.6b-8da4w-2k (Qwen3 0.6B; XNNPACK CPU; 2,048-token context)
+Test: PublishedAppTest.realAppUsesPublishedClient; 8 checkpoints; strict instrumentation validator passed
+Build: Gradle 9.7.0; Android Gradle Plugin 9.3.1; JDK 17; compileSdk/targetSdk 36; minSdk 31
+
+SHA-256:
+b14444fe7f8ab0473b25fa91425c233e017efff896e8872377d4aab214d1e40c  execuserve-local-chat-debug.apk
+204ed5827c6d95468e03cfa2e74bb657debeee2fd53b56c30678b2738d0a07a5  execuserve-local-chat-debug-androidTest.apk
+0b56e333208fe0481388a5c46b1adaa38bbf7b1f57b6cf4afe0e4e65f14b7ef3  app-release.apk
+f5bd5c297a76c6a7cb585eb6cc32279b0439d804b58ce71510f53baa6a608cde  central-client.aar
+88b6a58beb1ccfe5c340795b7520110497e506a35c3894e288e4ada63349d644  /sdcard/Android/data/org.experimentalmachines.execuserve/files/models/qwen3-0.6b-8da4w-2k.pte

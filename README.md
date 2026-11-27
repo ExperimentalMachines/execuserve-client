@@ -47,8 +47,8 @@ dependencies {
 }
 ```
 
-Gradle resolves the library's dependencies automatically. See [publishing](docs/publishing.md)
-for the release process and local package checks.
+Gradle resolves the library's dependencies automatically.
+[Release downloads](https://github.com/ExperimentalMachines/execuserve-client/releases/tag/v0.1.0) · [Publishing](docs/publishing.md).
 
 **One manifest line is yours to add.** ExecuServe speaks plain HTTP on loopback, Android
 refuses cleartext for apps targeting API 28+, and a library cannot allow it for you:

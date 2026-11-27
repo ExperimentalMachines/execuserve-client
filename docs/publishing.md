@@ -52,4 +52,5 @@ locally checked artifacts. The downloaded AAR's PGP signature verifies with the 
 A separate Android consumer compiled the public API using only `google()` and `mavenCentral()`
 (AGP 9.3.1, compile SDK 36, JDK 17), with no project dependency or local Maven repository.
 
-[View the release on Maven Central](https://central.sonatype.com/artifact/org.experimentalmachines/execuserve-client/0.1.0).
+[Maven Central](https://central.sonatype.com/artifact/org.experimentalmachines/execuserve-client/0.1.0) ·
+[GitHub release and signed downloads](https://github.com/ExperimentalMachines/execuserve-client/releases/tag/v0.1.0).

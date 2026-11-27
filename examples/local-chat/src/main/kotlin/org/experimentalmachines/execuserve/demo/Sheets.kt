@@ -207,7 +207,7 @@ fun SettingsSheet(state: UiState, vm: ChatViewModel, outside: Outside, onDismiss
                     KeyState.ACCEPTED -> "Accepted. Kept in this app's private storage, never backed up. Use a key made for this app alone, so its requests stay its own and it can be revoked by itself."
                     KeyState.REFUSED -> "ExecuServe refused this key."
                     KeyState.UNCHECKED -> "Not checked yet."
-                    KeyState.MISSING -> "Create one in ExecuServe → Hosting → Keys."
+                    KeyState.MISSING -> "Create one in ExecuServe → Settings → API keys."
                 },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,7 +265,7 @@ fun SettingsSheet(state: UiState, vm: ChatViewModel, outside: Outside, onDismiss
             Note(
                 listOfNotNull(
                     state.status?.version?.let { "ExecuServe $it" },
-                    "execuserve-client 0.1.0 (Maven Central)",
+                    "execuserve-client 0.1.1 (Maven Central)",
                     "IBM Plex, SIL Open Font License",
                 ).joinToString(" · "),
             )

@@ -7,6 +7,9 @@ import java.io.IOException
  *
  * Branch on [code]; it is ExecuServe's string, not a closed set. The ones worth handling:
  * - `invalid_api_key` (401): the key was revoked or mistyped; ask for a new one.
+ * - `permission_denied` (403): the key may not do this (chat, or load and unload);
+ *   `model_not_permitted` (403): the key may not use this model. The person changes what a
+ *   key may do in ExecuServe (Settings, API keys); [ServerStatus.permissions] says what it may.
  * - `model_not_found` (404): the model is not installed; [message] lists what is.
  * - `context_length_exceeded` (400): prompt and reply do not fit the model's window.
  * - `rate_limit_exceeded` (429), `server_overloaded` (503, also when the phone is too hot or

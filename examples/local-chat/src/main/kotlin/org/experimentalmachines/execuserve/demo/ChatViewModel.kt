@@ -408,16 +408,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         private const val SELECTED = "selected_model"
 
         /**
-         * Why [key] cannot be used, or null. It travels in an HTTP header: a non-ASCII or control
-         * character (tab aside) would make OkHttp throw on every call. Keys have no spaces or
-         * tabs either, so those are refused too, as a paste gone wrong.
+         * Why [key] cannot be used, or null: the client refuses the same keys when it is made,
+         * and this says so in words before the key is saved.
          */
         fun keyProblem(key: String): String? =
             if (key.all { it in '!'..'~' }) null else "A key is letters, digits and symbols, with no spaces or other characters."
 
         /** ExecuServe's error codes, in words a person can act on. */
         fun explain(e: ExecuServeException): String = when (e.code) {
-            "invalid_api_key" -> "ExecuServe refused this key. Paste one from Hosting → Keys in ExecuServe."
+            "invalid_api_key" -> "ExecuServe refused this key. Paste one from Settings → API keys in ExecuServe."
+            "permission_denied" -> "This key may not chat. Allow Chat for it in ExecuServe → Settings → API keys."
+            "model_not_permitted" -> "This key may not use that model. Allow it in ExecuServe → Settings → API keys, or choose another."
             "model_not_found" -> "That model is no longer installed in ExecuServe."
             "context_length_exceeded" -> "The conversation no longer fits this model's window. Start a new chat or pick a model with a longer one."
             "model_load_failed" -> "ExecuServe could not load the model, usually for lack of memory. Pick a smaller model, or free memory in ExecuServe."

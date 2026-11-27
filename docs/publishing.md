@@ -1,9 +1,9 @@
 # Publishing
 
-Coordinates: `org.experimentalmachines:execuserve-client:0.1.0` on Maven Central.
+Coordinates: `org.experimentalmachines:execuserve-client:0.1.1` on Maven Central (0.1.0 before it).
 
-**Status: published.** The signed `0.1.0` release passed Central validation with no errors or
-warnings. The README contains the dependency to use in Android apps.
+**Status: published.** The signed `0.1.1` release passed Central validation and resolves from
+Maven Central. The README contains the dependency to use in Android apps.
 
 ## Check the package locally
 
@@ -44,6 +44,16 @@ releases.
 References: [Central requirements](https://central.sonatype.org/publish/requirements/),
 [namespace verification](https://central.sonatype.org/register/namespace/),
 [Gradle publishing plugin](https://vanniktech.github.io/gradle-maven-publish-plugin/central/).
+
+## 0.1.1 verification
+
+The AAR downloaded from Maven Central is byte for byte the release build, and its PGP signature
+verifies with the release key. Every public JVM signature of 0.1.0 is still in 0.1.1, so apps
+built against 0.1.0 run unchanged; Local Chat built with 0.1.1 from Central passed its emulator
+checkpoints ([results](results/2026-11-27-client-0.1.1.md)).
+
+[Maven Central](https://central.sonatype.com/artifact/org.experimentalmachines/execuserve-client/0.1.1) ·
+[GitHub release and signed downloads](https://github.com/ExperimentalMachines/execuserve-client/releases/tag/v0.1.1).
 
 ## 0.1.0 verification
 

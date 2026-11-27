@@ -10,8 +10,8 @@ android {
         applicationId = "org.experimentalmachines.execuserve.demo"
         minSdk = 31
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
@@ -23,7 +23,7 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 dependencies {
     // The published client, from Maven Central: this project never sees the library's source.
-    implementation("org.experimentalmachines:execuserve-client:0.1.0")
+    implementation("org.experimentalmachines:execuserve-client:0.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     implementation(platform("androidx.compose:compose-bom:2026.06.01"))

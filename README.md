@@ -43,12 +43,14 @@ repositories, add this to your app's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("org.experimentalmachines:execuserve-client:0.1.0")
+    implementation("org.experimentalmachines:execuserve-client:0.1.1")
 }
 ```
 
 Gradle resolves the library's dependencies automatically.
-[Release downloads](https://github.com/ExperimentalMachines/execuserve-client/releases/tag/v0.1.0) · [Publishing](docs/publishing.md).
+[Release downloads](https://github.com/ExperimentalMachines/execuserve-client/releases/tag/v0.1.1) · [Publishing](docs/publishing.md).
+0.1.1 adds `status().permissions`, refuses redirects and refuses unusable keys when the client is
+made; apps built against 0.1.0 run unchanged ([what changed](docs/results/2026-11-27-client-0.1.1.md)).
 
 **Try a complete app:** [Local Chat](examples/local-chat/) is a standalone Android project
 that installs this Maven Central release: choose among ExecuServe's models, chat with streaming,
@@ -67,9 +69,11 @@ The file ships in the library and opens `127.0.0.1` and `localhost` only. If you
 a network security config, copy its `domain-config` into yours. Without it, every call fails
 with an `IOException` that says so, except `isUp()`, which returns false.
 
-**A key.** The person creates one in ExecuServe (Hosting, Keys) and pastes it into your app.
-Every model, chat and status call needs one, loopback included, because any app with
-`INTERNET` can reach `127.0.0.1`; `isUp()` (`/health`) does not.
+**A key.** The person creates one in ExecuServe (Settings, API keys) and pastes it into your
+app. Every model, chat and status call needs one, loopback included, because any app with
+`INTERNET` can reach `127.0.0.1`; `isUp()` (`/health`) does not. A key is printable ASCII:
+`ExecuServeClient` refuses one with a space, a control character or anything outside ASCII
+with an `IllegalArgumentException` when it is made, rather than failing every call.
 
 ## Use
 
@@ -118,10 +122,16 @@ same key that extends that exchange can skip re-reading it (`Usage.cachedTokens`
 tokens it reused). Another key's request or an unload in between replaces that cache.
 
 **Models are shared.** Every app on the phone uses the same ExecuServe and its memory.
-`load()` and `unload()` act for all of them, and any key may call them: an unload makes the
-next request of every app using that model wait for a reload and lose its cache, and a load can
-push out the model another app is using. A chat app needs neither, since a request loads its
-model; leave memory to ExecuServe, as [Local Chat](examples/local-chat/#sharing-execuserve) does.
+`load()` and `unload()` act for all of them: an unload makes the next request of every app
+using that model wait for a reload and lose its cache, and a load can push out the model
+another app is using. A chat app needs neither, since a request loads its model; leave memory
+to ExecuServe, as [Local Chat](examples/local-chat/#sharing-execuserve) does.
+
+**What a key may do.** The person decides per key in ExecuServe (Settings, API keys): a new key
+may chat with every model and may not load or unload. `status().permissions` says what yours
+may do (`null` from an ExecuServe that predates permissions), and `models()` lists only the
+models it may use. A call it may not make throws `ExecuServeException` with HTTP 403 and code
+`permission_denied` or `model_not_permitted`; ask the person to change the key, not to retry.
 
 **Reasoning.** With `thinking` left null, Qwen3 and SmolLM3 follow ExecuServe's setting, which
 is off unless the person changed it. Pass `thinking = true` (or `false`) to decide per request;
@@ -138,7 +148,7 @@ that arrived before the failure, then throws it.
 |---|---|
 | `ExecuServeException` | ExecuServe answered with an error. Branch on `code`; `isRetryable` covers rate limits, an overloaded or hot server, its per-request deadline and a client it dropped as too slow, `retryAfterSeconds` its `Retry-After`. An error inside a stream has `afterStreamStarted = true`, the stream's status 200 and no `Retry-After`. |
 | `ExecuServeUnreachableException` | Nothing listens at the address: ExecuServe is stopped or on another port. |
-| `ExecuServeProtocolException` | The answer was not ExecuServe's JSON; a required field was missing or of the wrong type (a chat's choices, message, content, finish reason and usage counts; a stream chunk's choices and delta; a model's id; a status's lane, admission and resident list); or a stream closed before its finish and usage (the server failed after the reply began). Optional fields (a reply's `id` and `model`, `timings`) default when absent or malformed, and fields the client does not read are ignored. |
+| `ExecuServeProtocolException` | The answer was not ExecuServe's JSON; a required field was missing or of the wrong type (a chat's choices, message, content, finish reason and usage counts; a stream chunk's choices and delta; a model's id; a status's lane, admission and resident list, and its permissions when present); a redirect, which ExecuServe never sends and the client does not follow; or a stream closed before its finish and usage (the server failed after the reply began). Optional fields (a reply's `id` and `model`, `timings`) default when absent or malformed, and fields the client does not read are ignored. |
 | another `IOException` | A timeout, a reset, or the missing network security config. |
 | `CancellationException` | You cancelled. |
 
@@ -174,7 +184,7 @@ your own phone with `scripts/bench-on-phone.sh --model <id>` after `scripts/test
 
 ## Tests
 
-Recorded results: **30 host tests passed**. A Snapdragon 8 Elite phone (Android 16) and an
+Recorded results: **34 host tests passed** for [0.1.1](docs/results/2026-11-27-client-0.1.1.md). A Snapdragon 8 Elite phone (Android 16) and an
 Android 12 emulator each passed **9 integration tests + 1 start-flow test**.
 
 ```sh

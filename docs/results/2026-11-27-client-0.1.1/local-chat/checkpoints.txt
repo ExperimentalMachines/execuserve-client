@@ -1,0 +1,14 @@
+11-27 19:58:12.033  5907  5923 I PublishedAppTest: PASS discovery
+11-27 19:58:17.174  5907  5923 I PublishedAppTest: PASS startup-declined
+11-27 19:58:22.743  5907  5923 I PublishedAppTest: PASS startup-approved
+11-27 19:58:24.810  5907  5923 I PublishedAppTest: PASS key-accepted
+11-27 19:58:30.379  5907  5923 I PublishedAppTest: PASS model-list-and-choice
+11-27 19:58:35.827  5907  5923 I PublishedAppTest: PASS streamed-answer
+11-27 19:58:37.458  5907  5923 I PublishedAppTest: PASS follow-up-and-cache
+11-27 19:59:14.924  5907  5923 I PublishedAppTest: PASS thinking-shown-apart
+11-27 19:59:27.630  5907  5923 I PublishedAppTest: PASS choosing-changes-nothing-on-the-server
+11-27 19:59:41.597  5907  5923 I PublishedAppTest: PASS message-loads-its-model
+11-27 19:59:44.478  5907  5923 I PublishedAppTest: PASS cancel-during-stream
+11-27 19:59:48.032  5907  5923 I PublishedAppTest: PASS unusable-key-not-saved
+11-27 19:59:50.561  5907  5923 I PublishedAppTest: PASS invalid-key-refused
+11-27 19:59:56.602  5907  5923 I PublishedAppTest: PASS recovery-after-errors

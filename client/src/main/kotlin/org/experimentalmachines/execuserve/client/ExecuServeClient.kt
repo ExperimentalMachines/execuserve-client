@@ -54,8 +54,10 @@ import java.util.concurrent.TimeUnit
  * @param serverUrl the server's address, `http://127.0.0.1:8080`, with or without a trailing
  *   `/v1` (so a [StartResult.Running] address works as is). ExecuServe's per-model addresses
  *   (`/models/<id>/v1`) are not supported.
- * @param apiKey a key issued in ExecuServe (Hosting, Keys) or by its host CLI.
- * @throws IllegalArgumentException when [serverUrl] is not an http(s) address of that form.
+ * @param apiKey a key issued in ExecuServe (Settings, API keys) or by its host CLI: printable
+ *   ASCII without spaces, as ExecuServe issues them.
+ * @throws IllegalArgumentException when [serverUrl] is not an http(s) address of that form, or
+ *   [apiKey] holds a space, a control character or a character outside ASCII.
  */
 public class ExecuServeClient(
     serverUrl: String,
@@ -67,12 +69,21 @@ public class ExecuServeClient(
     /** The server's root, normalised: scheme, host and port, no trailing slash, no `/v1`. */
     public val serverUrl: String = normalise(serverUrl)
 
+    init {
+        // Said here, once: a character outside ASCII or a control character would otherwise be
+        // OkHttp's IllegalArgumentException from every call, and a space is a paste gone wrong.
+        require(apiKey.all { it in '!'..'~' }) { "An ExecuServe key is printable ASCII without spaces." }
+    }
+
     // Clients share one connection pool; each has its own timeouts. No silent retries: a
-    // retried POST would run the model twice.
+    // retried POST would run the model twice. No redirects: ExecuServe never sends one, and
+    // following it would carry a conversation to wherever the answer pointed.
     private val http: OkHttpClient = shared.newBuilder()
         .connectTimeout(connectTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
         .readTimeout(readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(false)
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
 
     /** For OpenAI SDKs: `baseUrl` / `base_url`. */
@@ -106,12 +117,19 @@ public class ExecuServeClient(
         serverStatus(readJson(connect(call, "GET", "/v1/execuserve/status")))
     }
 
-    /** Loads a model now, so the first request does not wait for it. */
+    /**
+     * Loads a model now, so the first request does not wait for it. Every app on the phone
+     * shares ExecuServe's memory: with room for one model, this pushes out the model another
+     * app is using. Needs a key allowed to load and unload ([KeyPermissions.loadUnload]).
+     */
     public suspend fun load(model: String): ServerStatus = cancellable { call ->
         serverStatus(readJson(connect(call, "POST", "/v1/execuserve/models/${encode(model)}/load", body = JsonObject(emptyMap()))))
     }
 
-    /** Frees a model's memory. */
+    /**
+     * Frees a model's memory, for every app: the next request of any app using it waits for a
+     * reload and starts without its cache. Needs a key allowed to ([KeyPermissions.loadUnload]).
+     */
     public suspend fun unload(model: String): ServerStatus = cancellable { call ->
         serverStatus(readJson(connect(call, "POST", "/v1/execuserve/models/${encode(model)}/unload", body = JsonObject(emptyMap()))))
     }
@@ -206,6 +224,14 @@ public class ExecuServeClient(
             )
         }
         if (response.code >= HTTP_ERROR) response.use { throw errorOf(it) }
+        // Every 3xx, not only those OkHttp would follow: none is an answer from ExecuServe.
+        if (response.code in REDIRECTS) {
+            response.use {
+                throw ExecuServeProtocolException(
+                    "$url answered ${it.code} to ${it.header("Location") ?: "nowhere"}, which ExecuServe never does; not followed.",
+                )
+            }
+        }
         return response
     }
 
@@ -248,6 +274,7 @@ public class ExecuServeClient(
 
     internal companion object {
         private const val HTTP_ERROR = 400
+        private val REDIRECTS = 300..399
         private const val MAX_ERROR_CHARS = 500
         private const val EVENT_STREAM = "text/event-stream"
         private const val MAX_PORT = 65_535
@@ -394,7 +421,30 @@ public class ExecuServeClient(
                 },
                 broken = status.obj("broken")?.mapValues { (_, reason) -> (reason as? JsonPrimitive)?.content.orEmpty() }.orEmpty(),
                 rawJson = status.toString(),
-            )
+            ).also { permissions(status) }
+        }
+
+        /** [ServerStatus.permissions], from the status body as ExecuServe sent it. */
+        fun permissionsOf(rawJson: String): KeyPermissions? = permissions(protocol("status") { json.parseToJsonElement(rawJson).jsonObject })
+
+        /**
+         * Absent from a server that predates them; otherwise all three fields, exactly typed:
+         * read wrong, they would tell an app it may do what it may not, or the reverse.
+         */
+        private fun permissions(status: JsonObject): KeyPermissions? = protocol("status") {
+            if ("permissions" !in status) return@protocol null
+            val permissions = status["permissions"] as? JsonObject ?: error("'permissions' is not an object")
+            fun flag(name: String): Boolean {
+                val value = permissions[name] as? JsonPrimitive
+                return value?.takeUnless { it.isString }?.booleanOrNull ?: error("'permissions.$name' is not true or false")
+            }
+            require("models" in permissions) { "'permissions' has no models" }
+            val models = when (val value = permissions["models"]) {
+                is JsonNull -> null
+                is JsonArray -> value.map { (it as? JsonPrimitive)?.takeIf { id -> id.isString }?.content ?: error("a model id is not a string") }.toSet()
+                else -> error("'permissions.models' is neither a list nor null")
+            }
+            KeyPermissions(chat = flag("chat"), loadUnload = flag("load_unload"), models = models)
         }
 
         private fun usage(usage: JsonObject): Usage = Usage(

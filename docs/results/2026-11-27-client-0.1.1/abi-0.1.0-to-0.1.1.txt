@@ -1,0 +1,21 @@
+Public JVM signatures (javap -public) of every class in the 0.1.0 AAR from Maven Central and the 0.1.1 AAR built for release.
+0.1.0: 347 signatures. 0.1.1: 364. In 0.1.0 but not 0.1.1: 0.
+
+Added in 0.1.1:
+  class org.experimentalmachines.execuserve.client.KeyPermissions
+  class org.experimentalmachines.execuserve.client.TypesKt
+  org.experimentalmachines.execuserve.client.ExecuServeClient: public static final kotlinx.serialization.json.Json access$getJson$cp();
+  org.experimentalmachines.execuserve.client.ExecuServeClient$Companion: public final org.experimentalmachines.execuserve.client.KeyPermissions permissionsOf(java.lang.String);
+  org.experimentalmachines.execuserve.client.KeyPermissions: public boolean equals(java.lang.Object);
+  org.experimentalmachines.execuserve.client.KeyPermissions: public final boolean component1();
+  org.experimentalmachines.execuserve.client.KeyPermissions: public final boolean component2();
+  org.experimentalmachines.execuserve.client.KeyPermissions: public final boolean getChat();
+  org.experimentalmachines.execuserve.client.KeyPermissions: public final boolean getLoadUnload();
+  org.experimentalmachines.execuserve.client.KeyPermissions: public final java.util.Set<java.lang.String> component3();
+  org.experimentalmachines.execuserve.client.KeyPermissions: public final java.util.Set<java.lang.String> getModels();
+  org.experimentalmachines.execuserve.client.KeyPermissions: public final org.experimentalmachines.execuserve.client.KeyPermissions copy(boolean, boolean, java.util.Set<java.lang.String>);
+  org.experimentalmachines.execuserve.client.KeyPermissions: public int hashCode();
+  org.experimentalmachines.execuserve.client.KeyPermissions: public java.lang.String toString();
+  org.experimentalmachines.execuserve.client.KeyPermissions: public org.experimentalmachines.execuserve.client.KeyPermissions(boolean, boolean, java.util.Set<java.lang.String>);
+  org.experimentalmachines.execuserve.client.KeyPermissions: public static org.experimentalmachines.execuserve.client.KeyPermissions copy$default(org.experimentalmachines.execuserve.client.KeyPermissions, boolean, boolean, java.util.Set, int, java.lang.Object);
+  org.experimentalmachines.execuserve.client.TypesKt: public static final org.experimentalmachines.execuserve.client.KeyPermissions getPermissions(org.experimentalmachines.execuserve.client.ServerStatus);

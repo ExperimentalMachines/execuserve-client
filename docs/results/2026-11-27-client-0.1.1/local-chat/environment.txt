@@ -1,0 +1,6 @@
+Emulator: es-client-api31, Android 12 (API 31), airplane mode 1
+ExecuServe: built from source, versionName 0.1.2, versionCode 78: commit bfbfa85 plus the uncommitted key-permissions change
+  apk sha256 f1c53c0bb48ac0c0de5837a35f062b47f1b488d3d59f34dcd41ba2efea1a6776
+Client: org.experimentalmachines:execuserve-client:0.1.1 from Maven Central, aar sha256 4af0d75e1eb824a7bddca9e3df0734b6dc0a11d7a8e996e1d3f747eba0a8ceb8
+Local Chat 0.2.1: apk sha256 731a2211266fa2146f666d0920f947cd3ed502673e483fff423af7668626afe8
+Key: the adb key, with every permission (load and unload on, every model); never written here

@@ -126,3 +126,26 @@ public data class ServerStatus(
     /** The whole status body, as ExecuServe sent it. */
     val rawJson: String,
 )
+
+/**
+ * What this client's key may do, read from [ServerStatus.rawJson]; null from a server that
+ * predates key permissions. [ExecuServeClient.status] has already refused a status whose
+ * permissions are malformed. (A property outside the class, so that 0.1.0's constructor and
+ * `copy` stay as they were for apps built against it.)
+ */
+public val ServerStatus.permissions: KeyPermissions?
+    get() = ExecuServeClient.permissionsOf(rawJson)
+
+/**
+ * What a key may do, as the person set it in ExecuServe (Settings, API keys). The server
+ * enforces it; this is for offering only what will work. Every key may list its models and
+ * read status.
+ */
+public data class KeyPermissions(
+    /** Ask for answers: chat, streamed or not. */
+    val chat: Boolean,
+    /** [ExecuServeClient.load] and [ExecuServeClient.unload], which act for every app on the phone. */
+    val loadUnload: Boolean,
+    /** The model ids this key may use, or null for every model. [ExecuServeClient.models] lists only these. */
+    val models: Set<String>?,
+)

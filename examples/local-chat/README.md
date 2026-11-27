@@ -1,7 +1,7 @@
 # Local Chat
 
 A complete Android chat app on the **published**
-`org.experimentalmachines:execuserve-client:0.1.0` from Maven Central. It does not depend on
+`org.experimentalmachines:execuserve-client:0.1.1` from Maven Central. It does not depend on
 the library source in this checkout. The model runs in [ExecuServe](https://github.com/ExperimentalMachines/execuserve);
 this app finds it, starts it, lists its models, and streams answers from the one you choose.
 It is one of possibly many apps using the same ExecuServe, and is built to stay out of the
@@ -26,9 +26,10 @@ Light and dark follow the system; colours and type are ExecuServe's own (IBM Ple
 ## Sharing ExecuServe
 
 Every app on the phone talks to the same ExecuServe, with its own key, and shares its models,
-its memory and its one compute lane. ExecuServe's `load` and `unload` act on all of them: any
-key may call them, and a model unloaded by one app makes the next request of every other app
-using it wait for a reload and lose its cached conversation. So Local Chat does only what an
+its memory and its one compute lane. ExecuServe's `load` and `unload` act on all of them: a
+model unloaded by one app makes the next request of every other app using it wait for a reload
+and lose its cached conversation. ExecuServe lets you decide per key who may do that (Settings →
+API keys → Permissions; new keys may not), and Local Chat does not need it. It does only what an
 ordinary chat request does:
 
 - **Choosing a model changes nothing on the server.** The first message to it loads it, as
@@ -39,19 +40,21 @@ ordinary chat request does:
   cancels only its own.
 - **It addresses `127.0.0.1` only.** Settings take a port, not an address, so the key and the
   conversation cannot be pointed at another host. Like every loopback client, it trusts
-  whatever listens on that port. (The client 0.1.0 follows HTTP redirects, so a listener there
-  that is not ExecuServe could forward a conversation elsewhere; the key is not forwarded.)
+  whatever listens on that port; the client refuses redirects, so a listener there that is not
+  ExecuServe cannot forward a conversation elsewhere.
 - **Its polling is read-only and light:** health, status and models every 2.5 s while the
   screen is visible (leaving it cancels a poll in flight), with short timeouts, off
   ExecuServe's compute lane.
 - **Give it its own key.** ExecuServe tells clients apart by key: each sees only its own recent
   requests, and a model's cached conversation is reused only by the key that made it. A key
-  of its own keeps Local Chat's requests separate and lets you revoke it alone.
+  of its own keeps Local Chat's requests separate and lets you limit or revoke it alone: a new
+  key may chat and may not load or unload, and limited to some models, Local Chat lists only
+  those.
 
 ## Run it
 
 Install ExecuServe and at least one chat model on an Android 12+ phone or emulator (Library →
-Browse the catalog). Create an API key in **Hosting → Keys**. Then, from the repository root,
+Browse the catalog). Create an API key in **Settings → API keys**. Then, from the repository root,
 with JDK 17 and Android SDK 36:
 
 ```sh

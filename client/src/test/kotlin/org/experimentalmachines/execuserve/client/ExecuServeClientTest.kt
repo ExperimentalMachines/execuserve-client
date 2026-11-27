@@ -190,6 +190,73 @@ class ExecuServeClientTest {
     }
 
     @Test
+    fun `a redirect is refused, not followed, for every kind of call`() = runTest {
+        // Whatever listens on the port could point a conversation anywhere; ExecuServe never redirects.
+        handler = { exchange ->
+            if (exchange.requestURI.path == "/elsewhere") {
+                reply(exchange, 200, """{"object":"list","data":[]}""")
+            } else {
+                exchange.responseHeaders.add("Location", "http://127.0.0.1:${server.address.port}/elsewhere")
+                exchange.sendResponseHeaders(307, -1)
+                exchange.close()
+            }
+        }
+        val client = client()
+        val chat = ChatRequest("m", listOf(ChatMessage.user("a secret")))
+        val calls: List<suspend () -> Unit> = listOf({ client.models() }, { client.status() }, { client.chat(chat) }, { client.chatStream(chat).toList() })
+        for (call in calls) {
+            val failure = runCatching { call() }.exceptionOrNull()
+            assertThat(failure).isInstanceOf(ExecuServeProtocolException::class.java)
+            assertThat(failure).hasMessageThat().contains("307")
+        }
+        assertThat(client.isUp()).isFalse()
+        assertThat(synchronized(requests) { requests.map { it.first } }).doesNotContain("/elsewhere")
+    }
+
+    @Test
+    fun `a 3xx that OkHttp would not follow is still not an answer`() = runTest {
+        handler = { reply(it, 305, """{"status":"ok"}""") }
+        assertThat(client().isUp()).isFalse()
+        assertThat(runCatching { client().models() }.exceptionOrNull()).isInstanceOf(ExecuServeProtocolException::class.java)
+    }
+
+    @Test
+    fun `a key that is not printable ASCII without spaces is refused when the client is made`() {
+        for (bad in listOf("es-ab cd", "es-ab\tcd", "es-ab\ncd", "es-é", "es-🔑")) {
+            assertThrows(IllegalArgumentException::class.java) { ExecuServeClient("http://127.0.0.1:8080", bad) }
+        }
+        ExecuServeClient("http://127.0.0.1:8080", "es-adb-0123abcDEF!~")
+    }
+
+    @Test
+    fun `status says what the key may do, and nothing from a server that predates permissions`() = runTest {
+        val base = """"version":"0.1.3","lane":"idle","admission":"open","queued":0,"resident":[]"""
+        handler = { reply(it, 200, """{$base,"permissions":{"chat":true,"load_unload":false,"models":["qwen3-0.6b"]}}""") }
+        assertThat(client().status().permissions).isEqualTo(KeyPermissions(chat = true, loadUnload = false, models = setOf("qwen3-0.6b")))
+        handler = { reply(it, 200, """{$base,"permissions":{"chat":false,"load_unload":true,"models":null}}""") }
+        assertThat(client().status().permissions).isEqualTo(KeyPermissions(chat = false, loadUnload = true, models = null))
+        // No model at all is not every model.
+        handler = { reply(it, 200, """{$base,"permissions":{"chat":true,"load_unload":false,"models":[]}}""") }
+        assertThat(client().status().permissions?.models).isEmpty()
+        handler = { reply(it, 200, """{$base}""") }
+        assertThat(client().status().permissions).isNull()
+        // Present but unreadable is neither "may do anything" nor "said nothing".
+        val malformed = listOf(
+            "null",
+            "[]",
+            """{"chat":true,"load_unload":false}""",
+            """{"chat":"true","load_unload":false,"models":null}""",
+            """{"chat":true,"load_unload":1,"models":null}""",
+            """{"chat":true,"load_unload":false,"models":"all"}""",
+            """{"chat":true,"load_unload":false,"models":[1]}""",
+        )
+        for (permissions in malformed) {
+            handler = { reply(it, 200, """{$base,"permissions":$permissions}""") }
+            assertThat(runCatching { client().status() }.exceptionOrNull()).isInstanceOf(ExecuServeProtocolException::class.java)
+        }
+    }
+
+    @Test
     fun `health needs no key`() = runTest {
         handler = { reply(it, 200, """{"status":"ok"}""") }
         assertThat(client().isUp()).isTrue()

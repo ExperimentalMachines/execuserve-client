@@ -283,9 +283,9 @@ private fun SetupCard(state: UiState, vm: ChatViewModel, outside: Outside, onMod
                 else -> {
                     StepNote(
                         when (state.keyState) {
-                            KeyState.REFUSED -> "ExecuServe refused that key. Create one in ExecuServe → Hosting → Keys."
+                            KeyState.REFUSED -> "ExecuServe refused that key. Create one in ExecuServe → Settings → API keys."
                             KeyState.UNCHECKED -> if (running) "Checking…" else "Saved. It is checked once ExecuServe runs."
-                            else -> "Create one in ExecuServe → Hosting → Keys, then paste it here."
+                            else -> "Create one in ExecuServe → Settings → API keys, then paste it here."
                         },
                         failed = state.keyState == KeyState.REFUSED,
                     )

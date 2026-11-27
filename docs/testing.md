@@ -11,7 +11,7 @@ ExecuServe instance.
 
 | Check | What it covers |
 |---|---|
-| 30 host tests | Requests, streaming, cancellation, errors and response validation against a local test server |
+| 34 host tests | Requests, streaming, cancellation, errors, redirects, key checks and response validation against a local test server |
 | Public API compile | An app can use the public API with only `:client` as its dependency |
 
 These checks do not run a model or require a phone.
@@ -52,7 +52,7 @@ For a device-cloud tunnel, set `ANDROID_ADB_SERVER_PORT` to the tunnel's local a
 
 ## Recorded results
 
-The recorded host run passed all 30 tests. Both a Snapdragon 8 Elite phone (Android 16) and
+The recorded host run passed all 34 tests. Both a Snapdragon 8 Elite phone (Android 16) and
 an Android 12 emulator passed the Android suite; it also passed on a second phone unit.
 
 - [Results, limits and per-test observations](results/2026-11-26-sm8750.md)
